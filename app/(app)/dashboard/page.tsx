@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Alert, Empty, PageTitle, STATUS_STYLE, useData } from "@/components/ui";
 import { getStore } from "@/lib/client";
-import { SAMPLE_COMPANY, SAMPLE_JOB, SAMPLE_RESUME, SAMPLE_ROLE } from "@/lib/sample";
+import { SAMPLE_RESUME } from "@/lib/sample";
 import { STATUSES } from "@/lib/types";
 
 export default function Dashboard() {
@@ -24,8 +24,8 @@ export default function Dashboard() {
       const store = getStore();
       const resume = await store.createResume({ title: "Alex Rivera (sample)", content: SAMPLE_RESUME });
       await store.createApplication({
-        company: SAMPLE_COMPANY, role: SAMPLE_ROLE, status: "saved", matchScore: null,
-        resumeId: resume.id, jobDescription: SAMPLE_JOB, jobUrl: "", notes: "Made-up sample data.",
+        company: "Harbor Labs", role: "Frontend Developer", status: "applied", matchScore: null,
+        resumeId: resume.id, jobDescription: "", jobUrl: "", notes: "Made-up sample data.",
       });
     });
 
@@ -52,7 +52,7 @@ export default function Dashboard() {
           </Empty>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <section className="card">
             <h2 className="text-lg font-bold">Pipeline</h2>
             <ul className="mt-3 space-y-2">

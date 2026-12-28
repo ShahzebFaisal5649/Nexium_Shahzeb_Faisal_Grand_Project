@@ -174,7 +174,12 @@ export default function Tailor() {
           <ul className="mt-2 list-disc pl-5 text-sm text-slate-600">
             {result.changes.map((c, i) => <li key={i}>{c}</li>)}
           </ul>
-          <p className="mt-2 text-sm">Score: {analysis.score} &rarr; <strong>{after.score}</strong>. Check the text and edit it before you send it.</p>
+          <p className="mt-2 text-sm">
+            {after.score === analysis.score
+              ? `The score stays at ${after.score}: tailoring improves order and focus, and never adds skills you do not have.`
+              : `Score: ${analysis.score} to ${after.score}.`}{" "}
+            Check the text and edit it before you send it.
+          </p>
           <textarea aria-label="Tailored resume text" className="field mt-3 h-96 font-mono text-xs" maxLength={LIMITS.resume} value={draft} onChange={(e) => { setDraft(e.target.value); setSaved(""); }} />
           <div className="mt-3 flex flex-wrap gap-2">
             <button className="btn-primary" onClick={() => downloadPdf(draft, title).catch((e) => setError(errorText(e)))}>

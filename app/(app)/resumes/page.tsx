@@ -47,7 +47,7 @@ export default function Resumes() {
   return (
     <>
       <PageTitle title="Resumes">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <label className="btn-ghost cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-brand-600">
             {busy ? "Reading..." : "Upload PDF / DOCX / TXT"}
             <input type="file" className="sr-only" accept=".pdf,.docx,.txt,.md" onChange={upload} disabled={busy} />
@@ -82,7 +82,7 @@ export default function Resumes() {
       {data && !data.resumes.length && !draft && (
         <Empty title="No resumes yet">Upload a file or write one to get a match score.</Empty>
       )}
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {data?.resumes.map((r) => (
           <li key={r.id} className="card flex flex-col">
             <h2 className="truncate text-lg font-bold">{r.title}</h2>
