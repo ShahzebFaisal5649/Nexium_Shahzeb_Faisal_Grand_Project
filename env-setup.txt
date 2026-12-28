@@ -1,5 +1,0 @@
-NEXT_PUBLIC_SUPABASE_URL=https://emdmbyvtzzqzuiftncte.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVtZG1ieXZ0enpxenVpZnRuY3RlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTMzNzIyOTQsImV4cCI6MjA2ODk0ODI5NH0.BQltstnr3N329lp85LuEhO0UtfQvq8I8xTecQtyRko0
-SUPABASE_SERVICE_ROLE_KEY=REMOVED_SERVICE_ROLE_KEY
-DATABASE_URL=postgresql://postgres.emdmbyvtzzqzuiftncte:[REMOVED_PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true
-DIRECT_URL=postgresql://postgres.emdmbyvtzzqzuiftncte:[REMOVED_PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres
