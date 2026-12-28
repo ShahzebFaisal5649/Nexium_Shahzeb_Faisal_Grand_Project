@@ -26,6 +26,7 @@ const csp = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  outputFileTracingRoot: import.meta.dirname,
   serverExternalPackages: ["mammoth", "unpdf"],
   async headers() {
     return [
