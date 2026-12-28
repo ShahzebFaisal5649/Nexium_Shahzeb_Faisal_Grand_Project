@@ -6,15 +6,18 @@ Paste a job description, see how well your resume matches it and what is missing
 
 ## Features
 
+- **Match view** (three.js): your resume and the advert side by side, with a thread for each shared skill.
 - **Match score** from required and nice-to-have skills (65%), recurring job keywords (20%) and basic ATS checks (15%). It is a guide, not a prediction of how a real applicant tracking system will rank you.
 - **Honest tailoring.** With a Gemini key, the draft is rejected if it mentions a known skill or a number that is not in your resume. Without a key, or if Gemini fails, a rule-based engine only reorders bullets and skills and adds one summary line. Always read the result before sending it: the check cannot catch every wording change.
+- **Show changes**: new and moved lines marked against your original.
+- **Cover letter draft** built from your own bullet points.
 - **PDF export**: single column, selectable text, standard headings.
 - **Upload** PDF, DOCX, TXT or MD (up to 2 MB).
-- **Application tracker** with statuses, notes, filters and JSON export.
+- **Application tracker** with statuses, notes, filters, search, sorting and CSV export. JSON export and import for backups.
 
-| Tailored resume | Applications |
+| Home | Applications |
 | --- | --- |
-| ![Tailored resume](docs/screenshots/tailored.png) | ![Applications](docs/screenshots/applications.png) |
+| ![Home](docs/screenshots/home.png) | ![Applications](docs/screenshots/applications.png) |
 
 ## Run it
 

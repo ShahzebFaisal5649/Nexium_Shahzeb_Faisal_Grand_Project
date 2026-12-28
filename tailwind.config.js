@@ -4,13 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#0f172a",
-        paper: "#f7f6f2",
-        brand: { 50: "#eef2ff", 100: "#e0e7ff", 500: "#6366f1", 600: "#4f46e5", 700: "#4338ca" },
+        ink: "#18211d",
+        paper: "#f4f4ef",
+        rule: "#d5d8d0",
+        brand: { 50: "#e9f1ec", 100: "#d6e6dc", 500: "#2f7a5b", 600: "#1f5c43", 700: "#184a36" },
       },
       fontFamily: {
-        sans: ["ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"],
-        display: ["Georgia", "Cambria", "Times New Roman", "serif"],
+        sans: ["'Libre Franklin'", "system-ui", "Segoe UI", "sans-serif"],
+        display: ["'Libre Caslon Text'", "Georgia", "serif"],
       },
     },
   },

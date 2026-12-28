@@ -41,15 +41,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen md:flex">
       <header className="border-b border-slate-200 bg-white md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:border-b-0 md:border-r">
-        <Link href="/" className="block px-5 py-4 font-display text-xl font-bold">Resume Tailor</Link>
+        <Link href="/" className="block px-5 py-4 font-display text-xl font-bold text-brand-700">Resume Tailor</Link>
         <nav aria-label="Main" className="flex overflow-x-auto px-2 pb-2 md:block md:space-y-1">
           {NAV.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
               aria-current={path === href ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                path === href ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100"
+              className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-sm font-semibold md:border-b-0 md:border-l-[3px] ${
+                path === href ? "border-brand-600 bg-brand-50 text-brand-700" : "border-transparent text-slate-600 hover:bg-slate-100"
               }`}
             >
               <Icon className="hidden h-4 w-4 sm:block" aria-hidden />

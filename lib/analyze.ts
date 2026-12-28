@@ -32,6 +32,7 @@ const STOP = new Set(
 );
 
 const OPTIONAL_HEADING = /(nice[- ]to[- ]have|preferred|bonus|a plus|desirable|good to have)/i;
+const OTHER_HEADING = /^(requirements|required|must[- ]haves?|responsibilities|qualifications|about|what you|you (will|have)|skills)\b/i;
 
 /** Skills listed under "nice to have" style headings (or on a line that says so) count for less. */
 export function splitJobSkills(job: string): { required: string[]; optional: string[] } {
@@ -39,8 +40,15 @@ export function splitJobSkills(job: string): { required: string[]; optional: str
   const optional: string[] = [];
   let inOptional = false;
   for (const line of job.split("\n")) {
-    const heading = /^[^-*•]{0,60}:?\s*$/.test(line.trim()) && line.trim().length > 0;
-    if (heading) inOptional = OPTIONAL_HEADING.test(line);
+    const text = line.trim();
+    // A heading switches the section: "Nice-to-have:", "Preferred", "Requirements" and so on.
+    // A bare skill on its own line is not a heading.
+    const heading =
+      !/^[-*•]\s/.test(text) && text.length > 0 && text.length <= 60 &&
+      (/:$/.test(text) || OTHER_HEADING.test(text) || (OPTIONAL_HEADING.test(text) && !/[.,]/.test(text)));
+    if (heading) inOptional = OPTIONAL_HEADING.test(text);
+    // A full sentence that is not a bullet ends the optional list.
+    else if (text.length > 80 && !/^[-*•]\s/.test(text)) inOptional = false;
     const bucket = inOptional || OPTIONAL_HEADING.test(line) ? optional : required;
     bucket.push(line);
   }
@@ -98,9 +106,11 @@ export function analyze(resume: string, job: string): Analysis {
   const skillScore = ratio(hit, total);
 
   const keywords = extractKeywords(job, [...required, ...optional]);
-  const lower = resume.toLowerCase();
-  const matchedKeywords = keywords.filter((k) => lower.includes(k));
-  const missingKeywords = keywords.filter((k) => !lower.includes(k));
+  // Whole words only (plural allowed), so "form" is not found inside "platform".
+  const words = new Set(resume.toLowerCase().match(/[a-z][a-z-]*/g) ?? []);
+  const has = (k: string) => words.has(k) || words.has(`${k}s`) || words.has(k.replace(/s$/, ""));
+  const matchedKeywords = keywords.filter(has);
+  const missingKeywords = keywords.filter((k) => !has(k));
   const keywordScore = ratio(matchedKeywords.length, keywords.length);
 
   const checks = atsChecks(resume);

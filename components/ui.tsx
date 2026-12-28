@@ -85,7 +85,7 @@ export function ScoreRing({ score }: { score: number }) {
         strokeDasharray={length} strokeDashoffset={length * (1 - score / 100)} transform="rotate(-90 60 60)"
         style={{ transition: "stroke-dashoffset .8s ease" }}
       />
-      <text x="60" y="68" textAnchor="middle" fontSize="28" fontWeight="700" fill="#0f172a">{score}</text>
+      <text x="60" y="68" textAnchor="middle" fontSize="28" fontWeight="700" fill="#18211d">{score}</text>
     </svg>
   );
 }

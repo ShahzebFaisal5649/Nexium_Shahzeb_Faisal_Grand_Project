@@ -1,12 +1,26 @@
 "use client";
 import { useState } from "react";
 import { Alert, PageTitle, useData } from "@/components/ui";
+import { restore } from "@/lib/backup";
 import { getStore, isDemo } from "@/lib/client";
 import { downloadText } from "@/lib/download";
 
 export default function Settings() {
   const { data, error, run } = useData();
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState("");
+
+  async function load(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setDone("");
+    await run(async () => {
+      if (file.size > 5 * 1024 * 1024) throw new Error("Backup files can be up to 5 MB.");
+      const count = await restore(await file.text(), getStore());
+      setDone(`Imported ${count.resumes} resumes and ${count.applications} applications.`);
+    });
+    input.value = "";
+  }
 
   return (
     <>
@@ -23,17 +37,21 @@ export default function Settings() {
           <button className="btn-ghost" disabled={!data} onClick={() => downloadText(JSON.stringify(data, null, 2), "resume-tailor-export.json", "application/json")}>
             Export as JSON
           </button>
+          <label className="btn-ghost cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-brand-600">
+            Import from JSON
+            <input type="file" accept=".json,application/json" className="sr-only" onChange={load} />
+          </label>
           <button
             className="btn-danger"
             onClick={async () => {
               if (!window.confirm("Delete every resume and application? This cannot be undone.")) return;
-              setDone(await run(() => getStore().clear()));
+              if (await run(() => getStore().clear())) setDone("All data deleted.");
             }}
           >
             Delete all my data
           </button>
         </div>
-        {done && <p role="status" className="text-sm text-emerald-700">All data deleted.</p>}
+        {done && <p role="status" className="text-sm text-emerald-700">{done}</p>}
       </section>
     </>
   );

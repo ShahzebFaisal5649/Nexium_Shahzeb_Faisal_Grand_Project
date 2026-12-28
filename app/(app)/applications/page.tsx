@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Alert, Empty, PageTitle, STATUS_STYLE, useData } from "@/components/ui";
+import { toCsv } from "@/lib/backup";
 import { getStore } from "@/lib/client";
+import { downloadText } from "@/lib/download";
 import { LIMITS, STATUSES, type Application, type Status } from "@/lib/types";
 import { safeUrl } from "@/lib/url";
 
@@ -9,6 +11,8 @@ export default function Applications() {
   const { data, error, setError, run } = useData();
   const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<Status | "all">("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"recent" | "score" | "company">("recent");
 
   async function add(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,7 +30,14 @@ export default function Applications() {
   }
 
   const update = (a: Application, patch: Partial<Application>) => run(() => getStore().updateApplication(a.id, patch));
-  const shown = data?.applications.filter((a) => filter === "all" || a.status === filter) ?? [];
+  const q = search.trim().toLowerCase();
+  const shown = (data?.applications ?? [])
+    .filter((a) => (filter === "all" || a.status === filter) && (!q || `${a.company} ${a.role} ${a.notes}`.toLowerCase().includes(q)))
+    .sort((a, b) =>
+      sort === "score" ? (b.matchScore ?? -1) - (a.matchScore ?? -1)
+      : sort === "company" ? a.company.localeCompare(b.company)
+      : b.createdAt.localeCompare(a.createdAt),
+    );
 
   return (
     <>
@@ -54,9 +65,24 @@ export default function Applications() {
         </div>
       )}
 
+      {!!data?.applications.length && (
+        <div className="mb-4 flex flex-wrap items-end gap-3">
+          <label className="min-w-[12rem] flex-1"><span className="label">Search</span><input type="search" className="field" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Company, role or note" /></label>
+          <label>
+            <span className="label">Sort by</span>
+            <select className="field" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+              <option value="recent">Newest</option>
+              <option value="score">Match score</option>
+              <option value="company">Company</option>
+            </select>
+          </label>
+          <button className="btn-ghost" onClick={() => downloadText(toCsv(shown), "applications.csv", "text/csv")} disabled={!shown.length}>Export CSV</button>
+        </div>
+      )}
+
       {data && !shown.length && (
-        <Empty title={data.applications.length ? `No ${filter} applications` : "No applications yet"}>
-          {data.applications.length ? "Pick another filter." : "Add one here, or save one from the Tailor page."}
+        <Empty title={data.applications.length ? "No applications match" : "No applications yet"}>
+          {data.applications.length ? "Pick another filter or clear the search." : "Add one here, or save one from the Tailor page."}
         </Empty>
       )}
 
