@@ -19,3 +19,6 @@ supabase/.temp/
 .vercel
 .env*
 .env*.local
+
+# Local database
+.data/

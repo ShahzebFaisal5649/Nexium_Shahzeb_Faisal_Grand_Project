@@ -1,7 +1,15 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import { headingKind, isBullet, stripBullet } from "./resume";
+import type { Template } from "./types";
 
-const PAGE = { width: 595.28, height: 841.89, margin: 54 };
+const PAGE = { width: 595.28, height: 841.89 };
+
+const ink = rgb(0.07, 0.09, 0.15);
+const STYLES = {
+  classic: { regular: StandardFonts.TimesRoman, bold: StandardFonts.TimesRomanBold, size: 11, name: 20, margin: 54, heading: ink },
+  modern: { regular: StandardFonts.Helvetica, bold: StandardFonts.HelveticaBold, size: 10.5, name: 22, margin: 54, heading: rgb(0.12, 0.36, 0.26) },
+  compact: { regular: StandardFonts.Helvetica, bold: StandardFonts.HelveticaBold, size: 9.5, name: 16, margin: 40, heading: ink },
+};
 
 /** The built-in PDF fonts only cover Latin characters, so map or drop everything else. */
 export function toPdfSafe(text: string): string {
@@ -41,54 +49,57 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
 }
 
 /** Single column, real selectable text, standard headings: what applicant tracking systems read best. */
-export async function buildResumePdf(content: string, title: string): Promise<Uint8Array> {
+export async function buildResumePdf(content: string, title: string, template: Template | "letter" = "modern"): Promise<Uint8Array> {
+  const style = STYLES[template === "letter" ? "modern" : template];
+  const { margin, size: body } = style;
   const doc = await PDFDocument.create();
   doc.setTitle(toPdfSafe(title));
-  const regular = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const width = PAGE.width - PAGE.margin * 2;
+  const regular = await doc.embedFont(style.regular);
+  const bold = await doc.embedFont(style.bold);
+  const width = PAGE.width - margin * 2;
   let page = doc.addPage([PAGE.width, PAGE.height]);
-  let y = PAGE.height - PAGE.margin;
+  let y = PAGE.height - margin;
 
   const space = (needed: number) => {
-    if (y - needed < PAGE.margin) {
+    if (y - needed < margin) {
       page = doc.addPage([PAGE.width, PAGE.height]);
-      y = PAGE.height - PAGE.margin;
+      y = PAGE.height - margin;
     }
   };
-  const write = (text: string, font: PDFFont, size: number, indent = 0, marker = "") => {
+  const write = (text: string, font: PDFFont, size: number, indent = 0, marker = "", color = ink) => {
     wrap(text, font, size, width - indent).forEach((line, i) => {
       space(size * 1.4);
       y -= size * 1.4;
-      if (marker && i === 0) page.drawText(marker, { x: PAGE.margin + 2, y, size, font });
-      page.drawText(line, { x: PAGE.margin + indent, y, size, font, color: rgb(0.07, 0.09, 0.15) });
+      if (marker && i === 0) page.drawText(marker, { x: margin + 2, y, size, font });
+      page.drawText(line, { x: margin + indent, y, size, font, color });
     });
   };
 
-  let seenName = false;
+  // A letter has no name line or section headings to style.
+  let seenName = template === "letter";
   for (const raw of toPdfSafe(content).split("\n")) {
     const line = raw.trim();
     if (!line) {
-      y -= 5;
-    } else if (headingKind(line)) {
+      y -= template === "compact" ? 3 : 5;
+    } else if (template !== "letter" && headingKind(line)) {
       space(44); // keep a heading with at least one line of its section
       y -= 8;
-      write(line.replace(/:$/, "").toUpperCase(), bold, 11);
+      write(line.replace(/:$/, "").toUpperCase(), bold, body + 0.5, 0, "", style.heading);
       y -= 4;
       page.drawLine({
-        start: { x: PAGE.margin, y },
-        end: { x: PAGE.width - PAGE.margin, y },
+        start: { x: margin, y },
+        end: { x: PAGE.width - margin, y },
         thickness: 0.7,
         color: rgb(0.6, 0.62, 0.68),
       });
       y -= 2;
     } else if (!seenName) {
-      write(line, bold, 18);
+      write(line, bold, style.name);
       y -= 3;
     } else if (isBullet(line)) {
-      write(stripBullet(line), regular, 10.5, 14, "•");
+      write(stripBullet(line), regular, body, 14, "•");
     } else {
-      write(line, regular, 10.5);
+      write(line, regular, body);
     }
     if (line) seenName = true;
   }

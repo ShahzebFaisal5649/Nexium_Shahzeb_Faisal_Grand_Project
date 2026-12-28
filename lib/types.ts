@@ -1,10 +1,50 @@
 export const STATUSES = ["saved", "applied", "interview", "offer", "rejected"] as const;
 export type Status = (typeof STATUSES)[number];
 
+export const TEMPLATES = ["classic", "modern", "compact"] as const;
+export type Template = (typeof TEMPLATES)[number];
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  headline: string;
+  hasRecoveryCode: boolean;
+  noticesSeenAt: string | null;
+  createdAt: string;
+}
+
 export interface Resume {
   id: string;
   title: string;
   content: string;
+  /** "tailored" resumes are versions written for one job. */
+  kind: "base" | "tailored";
+  baseId: string | null;
+  role: string;
+  company: string;
+  jobDescription: string;
+  scoreBefore: number | null;
+  scoreAfter: number | null;
+  template: Template;
+  isPrimary: boolean;
+  shareToken: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResumeVersion {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface Letter {
+  id: string;
+  title: string;
+  content: string;
+  applicationId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -18,19 +58,42 @@ export interface Application {
   resumeId: string | null;
   jobDescription: string;
   jobUrl: string;
+  location: string;
+  salary: string;
+  contact: string;
   notes: string;
+  appliedOn: string | null;
+  followUpOn: string | null;
+  interviewAt: string | null;
+  /** Interview preparation notes, keyed by question. */
+  prep: Record<string, string>;
   createdAt: string;
   updatedAt: string;
 }
 
-export type NewResume = Pick<Resume, "title" | "content">;
-export type NewApplication = Omit<Application, "id" | "createdAt" | "updatedAt">;
+export interface ApplicationEvent {
+  id: string;
+  kind: "created" | "status" | "note";
+  text: string;
+  createdAt: string;
+}
+
+export interface Workspace {
+  resumes: Resume[];
+  letters: Letter[];
+  applications: Application[];
+}
 
 export const LIMITS = {
   resume: 20_000,
   jobDescription: 12_000,
   title: 120,
-  notes: 2_000,
+  notes: 4_000,
+  letter: 8_000,
   url: 500,
   uploadBytes: 2 * 1024 * 1024,
+  resumesPerUser: 200,
+  lettersPerUser: 200,
+  applicationsPerUser: 500,
+  versionsPerResume: 20,
 } as const;

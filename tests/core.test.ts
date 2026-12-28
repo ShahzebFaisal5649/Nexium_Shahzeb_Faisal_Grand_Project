@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { analyze, splitJobSkills } from "@/lib/analyze";
 import { inventedClaims } from "@/lib/guard";
-import { createRateLimiter } from "@/lib/rate-limit";
 import { parseResume } from "@/lib/resume";
-import { SAMPLE_JOB, SAMPLE_RESUME } from "@/lib/sample";
+import { EXAMPLE_JOB as SAMPLE_JOB, EXAMPLE_RESUME as SAMPLE_RESUME } from "@/lib/example";
 import { findSkills } from "@/lib/skills";
-import { createLocalStore } from "@/lib/store/local";
 import { tailorLocally } from "@/lib/tailor-local";
 import { safeUrl } from "@/lib/url";
 
@@ -70,44 +68,9 @@ describe("local tailoring", () => {
   });
 });
 
-describe("local store", () => {
-  const memory = () => {
-    const map = new Map<string, string>();
-    return {
-      getItem: (k: string) => map.get(k) ?? null,
-      setItem: (k: string, v: string) => void map.set(k, v),
-      removeItem: (k: string) => void map.delete(k),
-    };
-  };
-  it("unlinks applications when a resume is deleted", async () => {
-    const store = createLocalStore(memory());
-    const resume = await store.createResume({ title: "A", content: "B" });
-    await store.createApplication({
-      company: "C", role: "D", status: "saved", matchScore: 1, resumeId: resume.id,
-      jobDescription: "", jobUrl: "", notes: "",
-    });
-    await store.deleteResume(resume.id);
-    expect(await store.listResumes()).toEqual([]);
-    expect((await store.listApplications())[0]?.resumeId).toBeNull();
-    await store.clear();
-    expect(await store.listApplications()).toEqual([]);
-  });
-  it("survives corrupt storage", async () => {
-    const storage = memory();
-    storage.setItem("resume-tailor:v1", "{not json");
-    expect(await createLocalStore(storage).listResumes()).toEqual([]);
-  });
-});
-
 describe("safety helpers", () => {
   it("only allows web links", () => {
     expect(safeUrl("javascript:alert(1)")).toBe("");
     expect(safeUrl("https://example.com/job")).toBe("https://example.com/job");
-  });
-  it("limits requests per window", () => {
-    const allow = createRateLimiter(2, 1000);
-    expect([allow("a", 0), allow("a", 1), allow("a", 2), allow("b", 3), allow("a", 1001)]).toEqual([
-      true, true, false, true, true,
-    ]);
   });
 });

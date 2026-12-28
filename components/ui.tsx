@@ -1,91 +1,186 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { getStore } from "@/lib/client";
-import type { Application, Resume, Status } from "@/lib/types";
+import { X } from "lucide-react";
+import Link from "next/link";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { Status } from "@/lib/types";
 
-export const errorText = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong.");
+export const STATUS_STYLE: Record<Status, string> = {
+  saved: "bg-[#e7e4da] text-[#414a44]",
+  applied: "bg-brand-100 text-brand-700",
+  interview: "bg-chalk-100 text-chalk-800",
+  offer: "bg-brand-600 text-white",
+  rejected: "bg-brick-100 text-brick-800",
+};
+export const STATUS_BAR: Record<Status, string> = {
+  saved: "bg-[#8d968f]",
+  applied: "bg-brand-500",
+  interview: "bg-chalk-500",
+  offer: "bg-brand-700",
+  rejected: "bg-brick-600",
+};
 
-/** Loads the user's data once and again after each change. */
-export function useData() {
-  const [data, setData] = useState<{ resumes: Resume[]; applications: Application[] } | null>(null);
-  const [error, setError] = useState("");
+export const formatDay = (value: string) =>
+  new Date(value.length === 10 ? `${value}T00:00:00` : value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
-  const reload = useCallback(async () => {
-    try {
-      const store = getStore();
-      const [resumes, applications] = await Promise.all([store.listResumes(), store.listApplications()]);
-      setData({ resumes, applications });
-    } catch (e) {
-      setError(errorText(e));
-    }
-  }, []);
-
-  /** Runs a change, reports failures and refreshes. Resolves to false when it failed. */
-  const run = useCallback(
-    async (change: () => Promise<unknown>) => {
-      setError("");
-      try {
-        await change();
-        await reload();
-        return true;
-      } catch (e) {
-        setError(errorText(e));
-        return false;
-      }
-    },
-    [reload],
-  );
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  return { data, error, setError, run };
-}
-
-export const Alert = ({ children }: { children: React.ReactNode }) =>
-  children ? (
-    <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+export function Alert({ children }: { children: React.ReactNode }) {
+  return children ? (
+    <p role="alert" className="pop mb-4 rounded border border-brick-600/30 bg-brick-100 px-3 py-2 text-sm text-brick-800">
       {children}
     </p>
   ) : null;
+}
 
-export const PageTitle = ({ title, children }: { title: string; children?: React.ReactNode }) => (
-  <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-    <h1 className="text-3xl font-bold">{title}</h1>
-    {children}
+export const PageTitle = ({ title, intro, children }: { title: string; intro?: React.ReactNode; children?: React.ReactNode }) => (
+  <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="min-w-0">
+      <h1 className="break-words text-3xl font-bold sm:text-4xl">{title}</h1>
+      {intro && <p className="mt-1 max-w-xl text-sm text-muted">{intro}</p>}
+    </div>
+    {children && <div className="flex flex-wrap gap-2">{children}</div>}
   </div>
 );
 
-export const Empty = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="card py-10 text-center">
-    <p className="font-semibold">{title}</p>
-    <div className="mt-3 flex flex-wrap justify-center gap-3 text-sm text-slate-600">{children}</div>
+export const Empty = ({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) => (
+  <div className="card rise border-dashed py-12 text-center">
+    <svg viewBox="0 0 64 48" className="mx-auto h-12 w-16 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+      <path d="M14 4h26l10 10v30H14z M40 4v10h10" />
+      <path d="M21 22h22M21 29h22M21 36h13" />
+      <path d="M2 40c12-14 20 10 34-2s16-6 26-14" stroke="#e3a02a" strokeDasharray="4 3" />
+    </svg>
+    <p className="mt-3 font-display text-xl font-bold">{title}</p>
+    {text && <p className="mx-auto mt-1 max-w-md px-4 text-sm text-muted">{text}</p>}
+    {children && <div className="mt-5 flex flex-wrap justify-center gap-3 px-4">{children}</div>}
   </div>
 );
 
-export const STATUS_STYLE: Record<Status, string> = {
-  saved: "bg-slate-100 text-slate-700",
-  applied: "bg-brand-100 text-brand-700",
-  interview: "bg-amber-100 text-amber-800",
-  offer: "bg-emerald-100 text-emerald-800",
-  rejected: "bg-rose-100 text-rose-800",
-};
+export function Loading() {
+  return (
+    <div role="status" aria-label="Loading" className="space-y-4">
+      <div className="skeleton h-10 w-56" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="skeleton h-28" />
+        <div className="skeleton h-28" />
+        <div className="skeleton h-28" />
+      </div>
+      <div className="skeleton h-64" />
+    </div>
+  );
+}
 
-export const scoreColor = (score: number) => (score >= 75 ? "#059669" : score >= 50 ? "#d97706" : "#e11d48");
+export function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setShown(value);
+    const start = from.current;
+    let frame = 0;
+    let began = 0;
+    const step = (now: number) => {
+      began ||= now;
+      const t = Math.min(1, (now - began) / 800);
+      const next = Math.round(start + (value - start) * (1 - (1 - t) ** 3));
+      from.current = next;
+      setShown(next);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <span className="tabular-nums">{shown}{suffix}</span>;
+}
 
-export function ScoreRing({ score }: { score: number }) {
+export const scoreColor = (score: number) => (score >= 75 ? "#2f7a5b" : score >= 50 ? "#c8891a" : "#a93a26");
+
+export function ScoreRing({ score, size = "h-32 w-32" }: { score: number; size?: string }) {
   const r = 52;
   const length = 2 * Math.PI * r;
   return (
-    <svg viewBox="0 0 120 120" className="h-32 w-32 shrink-0" role="img" aria-label={`Match score ${score} out of 100`}>
-      <circle cx="60" cy="60" r={r} fill="none" stroke="#e2e8f0" strokeWidth="10" />
+    <svg viewBox="0 0 120 120" className={`${size} shrink-0`} role="img" aria-label={`Match score ${score} out of 100`}>
+      <circle cx="60" cy="60" r={r} fill="none" stroke="#e4e1d5" strokeWidth="9" />
+      {/* A tailor's tape: fine ticks around the dial. */}
+      <circle cx="60" cy="60" r="42" fill="none" stroke="#c9c5b7" strokeWidth="4" strokeDasharray="1 5.6" />
       <circle
-        cx="60" cy="60" r={r} fill="none" stroke={scoreColor(score)} strokeWidth="10" strokeLinecap="round"
+        cx="60" cy="60" r={r} fill="none" stroke={scoreColor(score)} strokeWidth="9"
         strokeDasharray={length} strokeDashoffset={length * (1 - score / 100)} transform="rotate(-90 60 60)"
-        style={{ transition: "stroke-dashoffset .8s ease" }}
+        style={{ transition: "stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1), stroke .3s" }}
       />
-      <text x="60" y="68" textAnchor="middle" fontSize="28" fontWeight="700" fill="#18211d">{score}</text>
+      <text x="60" y="70" textAnchor="middle" fontSize="30" fontWeight="700" fill="#141c19">{score}</text>
     </svg>
+  );
+}
+
+/** A dialog that traps focus natively and closes on Escape. */
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    if (!dialog.open) dialog.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      className={`pop w-[calc(100%-1.5rem)] rounded-md border border-rule bg-card p-0 text-ink shadow-lift backdrop:bg-ink/60 ${wide ? "max-w-2xl" : "max-w-md"}`}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-3">
+        <h2 className="text-xl font-bold">{title}</h2>
+        <button type="button" className="btn btn-sm" onClick={onClose} aria-label="Close"><X className="h-4 w-4" aria-hidden /></button>
+      </div>
+      <div className="max-h-[75vh] overflow-y-auto p-5">{children}</div>
+    </dialog>
+  );
+}
+
+interface Toast { id: number; text: string; href?: string }
+interface Ask { title: string; text: string; action: string; resolve: (yes: boolean) => void }
+
+const Feedback = createContext<{
+  toast: (text: string, href?: string) => void;
+  confirm: (title: string, text: string, action?: string) => Promise<boolean>;
+} | null>(null);
+
+export const useFeedback = () => useContext(Feedback)!;
+
+/** Toast messages and confirm dialogs for the whole app. */
+export function FeedbackProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const next = useRef(0);
+  const toast = useCallback((text: string, href?: string) => {
+    const id = ++next.current;
+    setToasts((all) => [...all.slice(-2), { id, text, href }]);
+    setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 4000);
+  }, []);
+  const confirm = useCallback(
+    (title: string, text: string, action = "Delete") => new Promise<boolean>((resolve) => setAsk({ title, text, action, resolve })),
+    [],
+  );
+  const answer = (yes: boolean) => {
+    ask?.resolve(yes);
+    setAsk(null);
+  };
+  return (
+    <Feedback.Provider value={{ toast, confirm }}>
+      {children}
+      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-[calc(100%-2rem)] flex-col items-end gap-2">
+        {toasts.map((t) => (
+          <p key={t.id} className="slide-in pointer-events-auto rounded bg-ink px-4 py-3 text-sm text-paper shadow-lift">
+            {t.text}
+            {t.href && <Link href={t.href} className="ml-3 font-semibold text-chalk-400 underline">Open</Link>}
+          </p>
+        ))}
+      </div>
+      {ask && (
+        <Modal title={ask.title} onClose={() => answer(false)}>
+          <p className="text-sm text-muted">{ask.text}</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" className="btn-ghost" onClick={() => answer(false)}>Cancel</button>
+            <button type="button" className="btn-danger" onClick={() => answer(true)}>{ask.action}</button>
+          </div>
+        </Modal>
+      )}
+    </Feedback.Provider>
   );
 }

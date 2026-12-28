@@ -3,22 +3,54 @@
 @tailwind utilities;
 
 @layer base {
+  html { scroll-behavior: smooth; }
   body { @apply bg-paper font-sans text-ink antialiased; }
-  h1, h2 { @apply font-display; }
-  :focus-visible { @apply outline outline-2 outline-offset-2 outline-brand-600; }
+  h1, h2, h3 { @apply font-display; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-chalk-500; }
+  ::selection { background: #fbeccb; color: #141c19; }
 }
 
 @layer components {
-  .card { @apply rounded-[4px] border border-rule bg-white p-5; }
-  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[3px] px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .card { @apply rounded-md border border-rule bg-card p-5; }
+  .lift { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+  .lift:hover { @apply -translate-y-0.5 border-ink/40 shadow-lift; }
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded px-4 py-2 text-sm font-semibold transition duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
-  .btn-ghost { @apply btn border border-rule bg-white text-ink hover:border-ink; }
-  .btn-danger { @apply btn border border-rose-300 bg-white text-rose-800 hover:border-rose-700; }
-  .field { @apply w-full rounded-[3px] border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-500 focus:border-brand-600; }
+  .btn-accent { @apply btn bg-chalk-500 text-ink hover:bg-chalk-400; }
+  .btn-ghost { @apply btn border border-rule bg-card text-ink hover:border-ink; }
+  .btn-danger { @apply btn border border-brick-600/40 bg-card text-brick-800 hover:border-brick-600; }
+  .btn-sm { @apply min-h-8 px-3 py-1 text-xs; }
+  .field { @apply w-full rounded border border-[#c6c2b4] bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/80 focus:border-brand-600; }
   .label { @apply mb-1 block text-sm font-semibold; }
-  .chip { @apply inline-block rounded-[3px] px-2 py-1 text-xs font-semibold; }
+  .chip { @apply inline-flex items-center rounded px-2 py-1 text-xs font-semibold; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-muted; }
+  .link { @apply font-semibold text-brand-700 underline decoration-brand-600/40 underline-offset-4 hover:decoration-brand-600; }
 }
 
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes grow-up { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pulse-soft { 50% { opacity: .45; } }
+
+.rise { animation: rise .55s cubic-bezier(.2,.7,.2,1) both; }
+.pop { animation: pop .2s ease-out both; }
+.slide-in { animation: slide-in .25s ease-out both; }
+.grow-x { transform-origin: left; animation: grow .8s cubic-bezier(.2,.7,.2,1) both; }
+.grow-y { transform-origin: bottom; animation: grow-up .8s cubic-bezier(.2,.7,.2,1) both; }
+.skeleton { @apply rounded bg-rule/70; animation: pulse-soft 1.2s ease-in-out infinite; }
+
+/* Scroll reveal. Content stays visible without JavaScript. */
+.reveal-wait { opacity: 0; transform: translateY(26px); }
+.reveal-wait, .reveal-done { transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+
+/* The underline under the headline is a stitched thread. */
+.stitch path { stroke-dasharray: 10 7; animation: sew 1.6s ease-out both; }
+@keyframes sew { from { stroke-dashoffset: 340; } to { stroke-dashoffset: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .reveal-wait { opacity: 1; transform: none; }
 }
