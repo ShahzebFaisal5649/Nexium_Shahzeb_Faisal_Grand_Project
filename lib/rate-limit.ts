@@ -1,47 +1,17 @@
-// lib/rate-limit.ts
-import { LRUCache } from 'lru-cache'
-
-type Options = {
-  uniqueTokenPerInterval?: number
-  interval?: number
-}
-
-export const rateLimit = (options?: Options) => {
-  const tokenCache = new LRUCache<string, number>({
-    max: options?.uniqueTokenPerInterval || 500,
-    ttl: options?.interval || 60000,
-  })
-
-  return {
-    check: (limit: number, token: string) => {
-      const tokenCount = tokenCache.get(token) || 0
-      tokenCache.set(token, tokenCount + 1)
-      const currentUsage = tokenCount + 1
-      const isRateLimited = currentUsage > limit
-
-      return {
-        success: !isRateLimited,
-        remaining: isRateLimited ? 0 : limit - currentUsage,
+/** Fixed window limiter held in memory: per server instance, which is enough to stop casual abuse. */
+export function createRateLimiter(limit: number, windowMs: number, maxKeys = 5_000) {
+  const hits = new Map<string, { count: number; resetAt: number }>();
+  return (key: string, now = Date.now()): boolean => {
+    let entry = hits.get(key);
+    if (!entry || now >= entry.resetAt) {
+      if (hits.size >= maxKeys) {
+        for (const [k, v] of hits) if (now >= v.resetAt) hits.delete(k);
+        if (hits.size >= maxKeys) return false;
       }
-    },
-  }
-}
-
-// Create a default rate limiter instance for API routes
-export const apiRateLimit = rateLimit({
-  uniqueTokenPerInterval: 500,
-  interval: 60000, // 1 minute
-})
-
-// Alternative method that matches your current usage pattern
-export const createRateLimiter = () => {
-  const limiter = rateLimit()
-  return {
-    limit: async (token: string, limit: number = 10) => {
-      return limiter.check(limit, token || 'anonymous')
+      entry = { count: 0, resetAt: now + windowMs };
+      hits.set(key, entry);
     }
-  }
+    entry.count += 1;
+    return entry.count <= limit;
+  };
 }
-
-// Export a ready-to-use rate limiter
-export const defaultRateLimit = createRateLimiter()

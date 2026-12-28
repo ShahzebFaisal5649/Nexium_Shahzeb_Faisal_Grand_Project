@@ -1,71 +1,21 @@
 {
   "compilerOptions": {
+    "target": "ES2022",
     "lib": ["dom", "dom.iterable", "esnext"],
-    "baseUrl": ".",
-    
-    "paths": {
-      "@/*": ["./*"],
-      "@components/*": ["./components/*"],
-      "@heroicons/react": ["node_modules/@heroicons/react"],
-      "@lib/*": ["./lib/*"]
-    },
-    
-    "target": "es5",
-    "module": "commonjs",
-    "moduleResolution": "node",
-    "outDir": "build",
-    "sourceMap": true,
-
-    // Type Checking
     "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-    
-    // Interop
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "forceConsistentCasingInFileNames": true,
-    
-    // Module Resolution
-    "allowJs": true,
-    "skipLibCheck": false,  // Changed from true to catch missing type definitions
-    "isolatedModules": true,
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
+    "isolatedModules": true,
     "jsx": "preserve",
-    
-    // Performance
+    "esModuleInterop": true,
+    "skipLibCheck": true,
     "incremental": true,
-    
-    // Plugins
-    "plugins": [
-      {
-        "name": "next",
-        "optimizeForLint": true
-      }
-    ],
-    
-    // Type Acquisition
-    "types": ["node"],  // Removed 'jest' - let it be included automatically
-    "typeRoots": ["node_modules/@types", "./types"],
-    
-    // Output
-    "noEmit": true
+    "allowJs": false,
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./*"] }
   },
-  
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    "**/*.js",
-    "**/*.jsx",
-    ".next/types/**/*.ts"
-  ],
-  
-  "exclude": [
-    "node_modules",
-    "**/*.spec.ts",
-    "**/*.test.ts",
-    "**/__tests__/**/*"
-  ]
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
 }
