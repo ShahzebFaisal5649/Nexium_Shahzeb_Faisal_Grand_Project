@@ -21,6 +21,7 @@ function Editor({ resume }: { resume: Resume }) {
   const [saving, setSaving] = useState(false);
   const [versions, setVersions] = useState<ResumeVersion[] | null>(null);
   const [view, setView] = useState<"write" | "preview">("write");
+  const [days, setDays] = useState("30");
   const dirty = title !== resume.title || content !== resume.content || template !== resume.template;
   const checks = atsChecks(content);
   const skills = findSkills(content);
@@ -139,14 +140,34 @@ function Editor({ resume }: { resume: Resume }) {
             <h2 className="text-2xl">Share a read-only link</h2>
             <p className="mt-1 text-sm text-muted">Anyone with the link can read this resume, including the contact details on it. Turning it off ends the link.</p>
             {share && (
+              <p className="mt-2 text-sm">
+                <strong>Opened {resume.shareViews} time{resume.shareViews === 1 ? "" : "s"}</strong>
+                {resume.shareViewedAt && `, last on ${new Date(resume.shareViewedAt).toLocaleString()}`}.{" "}
+                {resume.shareExpiresAt
+                  ? new Date(resume.shareExpiresAt) > new Date() ? `Stops working on ${formatDay(resume.shareExpiresAt)}.` : "This link has expired."
+                  : "It does not expire."}
+                <span className="block text-xs text-muted">Every opening counts, your own included. Nothing about the reader is recorded.</span>
+              </p>
+            )}
+            {share && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <input readOnly aria-label="Share link" className="field min-w-0 flex-1" value={share} onFocus={(e) => e.target.select()} />
                 <button type="button" className="btn-ghost" onClick={() => navigator.clipboard.writeText(share).then(() => toast("Link copied."), () => setError("Copy is blocked in this browser."))}>Copy</button>
               </div>
             )}
-            <button type="button" className={`mt-3 ${share ? "btn-danger" : "btn-ghost"}`} onClick={() => run(() => api(`resumes/${resume.id}/share`, "POST", { on: !share }))}>
-              {share ? "Turn the link off" : "Create a link"}
-            </button>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {!share && (
+                <select className="field w-auto" aria-label="How long the link works" value={days} onChange={(e) => setDays(e.target.value)}>
+                  <option value="7">Works for 7 days</option>
+                  <option value="30">Works for 30 days</option>
+                  <option value="90">Works for 90 days</option>
+                  <option value="">Does not expire</option>
+                </select>
+              )}
+              <button type="button" className={share ? "btn-danger" : "btn-ghost"} onClick={() => run(() => api(`resumes/${resume.id}/share`, "POST", { on: !share, days: days ? Number(days) : null }))}>
+                {share ? "Turn the link off" : "Create a link"}
+              </button>
+            </div>
           </section>
         </div>
 

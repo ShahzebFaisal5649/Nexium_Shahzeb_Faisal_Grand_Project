@@ -30,6 +30,9 @@ export interface Resume {
   template: Template;
   isPrimary: boolean;
   shareToken: string | null;
+  shareExpiresAt: string | null;
+  shareViews: number;
+  shareViewedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -50,6 +53,17 @@ export interface Letter {
   updatedAt: string;
 }
 
+/** The terms of a job offer, typed in by the person who received it. */
+export interface Offer {
+  currency: string;
+  base: number | null;
+  bonus: number | null;
+  leaveDays: number | null;
+  startOn: string | null;
+  replyBy: string | null;
+  note: string;
+}
+
 export interface Application {
   id: string;
   company: string;
@@ -68,6 +82,7 @@ export interface Application {
   interviewAt: string | null;
   /** Interview preparation notes, keyed by question. */
   prep: Record<string, string>;
+  offer: Offer | null;
   createdAt: string;
   updatedAt: string;
 }

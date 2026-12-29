@@ -9,7 +9,7 @@ import type { Application, HistoryEvent, Task } from "@/lib/types";
 
 const app = (over: Partial<Application>): Application => ({
   id: "a", company: "Lumen", role: "Developer", status: "applied", matchScore: 60, resumeId: null, jobDescription: "", jobUrl: "",
-  location: "", salary: "", contact: "", notes: "", appliedOn: "2026-03-02", followUpOn: null, interviewAt: null, prep: {},
+  location: "", salary: "", contact: "", notes: "", appliedOn: "2026-03-02", followUpOn: null, interviewAt: null, prep: {}, offer: null,
   createdAt: "2026-03-01T00:00:00.000Z", updatedAt: "2026-03-01T00:00:00.000Z", ...over,
 });
 

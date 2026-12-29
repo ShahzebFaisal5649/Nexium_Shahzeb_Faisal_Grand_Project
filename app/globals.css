@@ -5,25 +5,26 @@
 @layer base {
   html { scroll-behavior: smooth; }
   body { @apply bg-paper font-sans text-ink antialiased; }
-  h1, h2, h3 { @apply font-display font-medium; letter-spacing: -0.012em; }
+  h1 { @apply font-display font-extrabold; letter-spacing: -0.028em; }
+  h2, h3 { @apply font-display font-bold; letter-spacing: -0.018em; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-brand-500; }
-  ::selection { background: #dce3f8; color: #181a20; }
+  ::selection { background: #f7d8e4; color: #231a2e; }
 }
 
 @layer components {
-  .card { @apply rounded-xl border border-rule bg-card p-5 shadow-sheet; }
+  .card { @apply rounded border border-rule border-t-[3px] border-t-ink bg-card p-5 shadow-sheet; }
   .lift { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease, border-color .25s ease; }
   .lift:hover { @apply -translate-y-1 border-ink/25 shadow-lift; }
-  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[14px_2px] px-4 py-2 text-sm font-semibold transition duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-primary { @apply btn bg-brand-600 text-white shadow-sheet hover:bg-brand-700; }
   .btn-accent { @apply btn bg-ink text-white hover:bg-ink-700; }
-  .btn-ghost { @apply btn border border-rule bg-card text-ink hover:border-ink/50; }
+  .btn-ghost { @apply btn border border-ink/25 bg-card text-ink hover:border-ink; }
   .btn-danger { @apply btn border border-brick-600/35 bg-card text-brick-800 hover:border-brick-600; }
   .btn-sm { @apply min-h-8 px-3 py-1 text-xs; }
-  .field { @apply w-full rounded-lg border border-[#cbc9c0] bg-white px-3 py-2 text-sm text-ink transition placeholder:text-muted/75 hover:border-ink/40 focus:border-brand-600; }
+  .field { @apply w-full rounded-lg border border-[#c9c1d6] bg-white px-3 py-2 text-sm text-ink transition placeholder:text-muted/75 hover:border-ink/40 focus:border-brand-600; }
   .label { @apply mb-1 block text-sm font-semibold; }
   .chip { @apply inline-flex items-center rounded-md px-2 py-1 text-xs font-semibold; }
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.13em] text-muted; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.13em] text-brand-700; }
   .link { @apply font-semibold text-brand-700 underline decoration-brand-600/35 underline-offset-4 hover:decoration-brand-600; }
   /* A segmented switch: the chosen option sits on a raised tab. */
   .seg { @apply inline-flex gap-1 rounded-lg bg-sunk p-1; }
@@ -58,6 +59,9 @@
 /* Scroll reveal. Content stays visible without JavaScript. */
 .reveal-wait { opacity: 0; transform: translateY(28px); }
 .reveal-wait, .reveal-done { transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+
+/* The masthead: a heavy plum rule above the title and navigation. */
+.masthead { @apply border-b border-t-[6px] border-b-ink/60 border-t-ink bg-card; }
 
 /* The underline under the headline is a stitched thread. */
 .stitch path { stroke-dasharray: 10 7; animation: sew 1.6s ease-out both; }

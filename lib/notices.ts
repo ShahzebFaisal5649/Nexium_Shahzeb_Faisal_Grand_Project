@@ -26,6 +26,14 @@ export function notices(applications: Application[], now = new Date()): Notice[]
         detail: a.followUpOn === today ? "Due today" : "Overdue", since: `${a.followUpOn}T00:00:00.000Z`, due: a.followUpOn,
       });
     }
+    const replyBy = a.status === "offer" ? a.offer?.replyBy : null;
+    if (replyBy && replyBy >= today && (Date.parse(replyBy) - Date.parse(today)) / 86_400_000 <= 7) {
+      out.push({
+        id: `r-${a.id}`, applicationId: a.id, title: `Reply to ${a.company}`,
+        detail: replyBy === today ? "The offer needs an answer today" : `Offer answer due ${new Date(`${replyBy}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`,
+        since: new Date(Date.parse(replyBy) - 7 * 86_400_000).toISOString(), due: replyBy,
+      });
+    }
     if (a.interviewAt) {
       const at = new Date(a.interviewAt);
       const days = (at.getTime() - now.getTime()) / 86_400_000;

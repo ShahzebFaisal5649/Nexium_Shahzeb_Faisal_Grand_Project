@@ -12,7 +12,7 @@ Full guide with architecture, data model, API and QA results: [docs/ResumeTailor
 
 **Write**
 
-- **Resume library**: upload PDF, DOCX, TXT or MD (up to 2 MB), edit with a live preview, keep earlier drafts, choose between three PDF layouts, share a read-only link.
+- **Resume library**: upload PDF, DOCX, TXT or MD (up to 2 MB), edit with a live preview, keep earlier drafts, choose between three PDF layouts, share a read-only link that can expire after 7, 30 or 90 days and shows how often it was opened.
 - **Screening checks and line coach**: basic layout checks, and advice on each bullet (clear opening, a real number, readable length).
 - **Match score** from required and nice-to-have skills (65%), recurring job keywords (20%) and the screening checks (15%). It is a guide, not a prediction of how a real applicant tracking system will rank you.
 - **Honest tailoring**, saved as a version of your base resume with every changed line marked. Without a Gemini key, a rule-based engine only reorders your bullets and skills and adds one summary line. With a key, a Gemini draft that mentions a known skill or a number that is not in your resume is rejected.
@@ -22,7 +22,9 @@ Full guide with architecture, data model, API and QA results: [docs/ResumeTailor
 **Follow through**
 
 - **Applications** on a drag-and-drop board or list, with history, follow-up dates, interview times, in-app reminders, tasks, interview preparation and a warning when you add the same role twice.
-- **Planner**: a month calendar of interviews, follow-ups and tasks, with a `.ics` file for your own calendar app.
+- **Follow-up messages**: a short draft after you apply or interview, or to ask for time on an offer, filled from the application. You send it from your own email; logging it adds a history entry and a follow-up date.
+- **Offers**: type in pay, bonus, leave, start date and the date an answer is due, then see offers side by side. Totals are ranked only when the currencies match.
+- **Planner**: a month calendar of interviews, follow-ups, offer reply dates and tasks, with a `.ics` file for your own calendar app.
 - **Insights**: how far applications get, days to an interview, match score by outcome, a weekly goal and your saved jobs ranked by fit.
 - **Dashboard**, search (Ctrl+K), JSON export and import, CSV export, account deletion.
 
@@ -30,6 +32,7 @@ Full guide with architecture, data model, API and QA results: [docs/ResumeTailor
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Tailor](docs/screenshots/tailor.png) |
 | ![Planner](docs/screenshots/planner.png) | ![Insights](docs/screenshots/insights.png) |
+| ![Offers](docs/screenshots/offers.png) | ![Follow-up message](docs/screenshots/message.png) |
 
 All names and figures in the screenshots are made-up example data.
 
@@ -66,7 +69,7 @@ npm run type-check
 npm test
 ```
 
-53 tests. The API tests run the real handlers against Postgres (PGlite) in memory, including access between two accounts and the upgrade from the earlier database version. CI runs the same steps and `npm audit`.
+58 tests. The API tests run the real handlers against Postgres (PGlite) in memory, including access between two accounts and the upgrade from the earlier database version. CI runs the same steps and `npm audit`.
 
 ## Deployment
 
@@ -78,6 +81,7 @@ Import the repository on Vercel and set `DATABASE_URL`. `GEMINI_API_KEY` is opti
 - Every query is scoped to the signed-in user. Requests that change data must come from the same origin with the app's request header.
 - Sign-up, sign-in, recovery, tailoring and uploads are rate limited in the database, so limits hold across server instances.
 - A content security policy, `X-Frame-Options`, `nosniff` and a strict referrer policy are set on every response.
+- Opening a shared link increases a counter; nothing about the reader is stored.
 - No email is sent. A forgotten password can only be reset with a recovery code created in Settings.
 
 ## Limits
@@ -85,5 +89,6 @@ Import the repository on Vercel and set `DATABASE_URL`. `GEMINI_API_KEY` is opti
 - PDF export covers Latin characters only.
 - Scanned (image) PDFs cannot be read, and complex multi-column layouts may extract out of order.
 - Skill matching uses a built-in list (`lib/skills.ts`), mostly software and data roles.
-- The line coach follows fixed rules written for English.
+- The line coach and the message drafts follow fixed rules written for English.
+- The share link count includes your own visits.
 - Signing up tells you if an email already has an account, and there is no email verification.

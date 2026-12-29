@@ -152,7 +152,7 @@ export function woodTexture(repeat = 1) {
   const texture = painted(1024, 1024, (c) => {
     for (let plank = 0; plank < 4; plank++) {
       const top = plank * 256;
-      c.fillStyle = ["#a97b4f", "#b08255", "#a27449", "#ad7f52"][plank]!;
+      c.fillStyle = ["#4f3848", "#553d4e", "#4a3443", "#523a4b"][plank]!;
       c.fillRect(0, top, 1024, 256);
       for (let i = 0; i < 150; i++) {
         const y = top + random() * 256;

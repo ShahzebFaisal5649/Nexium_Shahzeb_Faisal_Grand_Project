@@ -35,7 +35,7 @@ function printed(width: number, height: number, text: string, skills: string[], 
             marks.push({ x: 44 + c.measureText(line.slice(0, at)).width, y: y - 7, width: c.measureText(line.slice(at, at + skill.length)).width, good: owned(skill) });
           }
         }
-        c.fillStyle = name ? "#181a20" : heading ? "#2a46aa" : "#3a3f4a";
+        c.fillStyle = name ? "#231a2e" : heading ? "#c8235f" : "#43384f";
         c.fillText(line, 44, y);
         y += name ? 44 : body * 1.45;
       };
@@ -65,7 +65,7 @@ function pencil() {
     part.position.x = x;
     group.add(part);
   };
-  add(new THREE.CylinderGeometry(0.09, 0.09, 2.6, 6), 0x2a46aa, 0);
+  add(new THREE.CylinderGeometry(0.09, 0.09, 2.6, 6), 0xc8235f, 0);
   add(new THREE.ConeGeometry(0.09, 0.34, 6), 0xd9b184, 1.47, 0.8);
   add(new THREE.ConeGeometry(0.031, 0.12, 6), 0x23252b, 1.585);
   add(new THREE.CylinderGeometry(0.095, 0.095, 0.24, 24), 0xc2a15a, -1.4, 0.3, 0.85);
@@ -81,11 +81,11 @@ function spool() {
     end.position.y = y;
     group.add(end);
   }
-  const core = mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.62, 48), material(0x2a46aa, 0.75));
+  const core = mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.62, 48), material(0xc8235f, 0.75));
   core.position.y = 0.38;
   group.add(core);
   // The wound thread: thin rings stacked up the core.
-  const thread = material(0x3d5cc7, 0.6);
+  const thread = material(0xd93b74, 0.6);
   for (let i = 0; i < 19; i++) {
     const ring = mesh(new THREE.TorusGeometry(0.295 + (i % 3) * 0.004, 0.018, 8, 48), thread);
     ring.rotation.x = Math.PI / 2;
@@ -165,7 +165,7 @@ export default function DeskScene({ resume, job, className = "h-[360px] sm:h-[52
 
         place(resume, 3.5, 4.9, false, -1.35, 0.1, 0.07, 0.02);
         const advert = place(job, 2.75, 3.4, true, 2.05, -0.35, -0.11, 0.05);
-        const red = pin(0xb03c28);
+        const red = pin(0xb2480f);
         red.position.set(0.02, 0.02, -1.55);
         red.rotation.z = -0.25;
         advert.add(red);
@@ -186,9 +186,9 @@ export default function DeskScene({ resume, job, className = "h-[360px] sm:h-[52
         const loose = new THREE.CatmullRomCurve3(
           [[3.42, 0.5, 1.28], [3.0, 0.03, 1.5], [2.3, 0.02, 1.35], [1.2, 0.02, 1.95], [0.3, 0.02, 2.7], [-0.8, 0.02, 2.95]].map(([x, y, z]) => new THREE.Vector3(x, y, z)),
         );
-        scene.add(mesh(new THREE.TubeGeometry(loose, 120, 0.016, 8), material(0x3d5cc7, 0.6)));
+        scene.add(mesh(new THREE.TubeGeometry(loose, 120, 0.016, 8), material(0xd93b74, 0.6)));
 
-        const card = mesh(rounded(1.5, 0.04, 0.95, 0.02), material(0x2a46aa, 0.7));
+        const card = mesh(rounded(1.5, 0.04, 0.95, 0.02), material(0xc8235f, 0.7));
         card.position.set(-4.0, 0.02, 1.3);
         card.rotation.y = -0.3;
         scene.add(card);
@@ -238,7 +238,7 @@ export default function DeskScene({ resume, job, className = "h-[360px] sm:h-[52
 
   if (failed) {
     return (
-      <div className="rounded-xl border border-rule bg-card p-5 text-sm">
+      <div className="rounded-xl border border-rule bg-card p-5 pb-12 text-sm">
         <p className="font-semibold">Skills this advert asks for</p>
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {findSkills(job).map((s) => (

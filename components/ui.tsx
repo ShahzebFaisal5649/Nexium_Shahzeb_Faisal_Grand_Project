@@ -45,7 +45,7 @@ export const Empty = ({ title, text, children }: { title: string; text?: string;
     <svg viewBox="0 0 64 48" className="mx-auto h-12 w-16 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
       <path d="M14 4h26l10 10v30H14z M40 4v10h10" />
       <path d="M21 22h22M21 29h22M21 36h13" />
-      <path d="M2 40c12-14 20 10 34-2s16-6 26-14" stroke="#2a46aa" strokeDasharray="4 3" />
+      <path d="M2 40c12-14 20 10 34-2s16-6 26-14" stroke="#c8235f" strokeDasharray="4 3" />
     </svg>
     <p className="mt-3 font-display text-2xl">{title}</p>
     {text && <p className="mx-auto mt-1 max-w-md px-4 text-sm text-muted">{text}</p>}
@@ -104,7 +104,7 @@ export function ScoreRing({ score, size = "h-32 w-32" }: { score: number; size?:
         strokeDasharray={length} strokeDashoffset={length * (1 - score / 100)} transform="rotate(-90 60 60)"
         style={{ transition: "stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1), stroke .3s" }}
       />
-      <text x="60" y="70" textAnchor="middle" fontSize="30" fontWeight="700" fill="#181a20">{score}</text>
+      <text x="60" y="70" textAnchor="middle" fontSize="30" fontWeight="700" fill="#231a2e">{score}</text>
     </svg>
   );
 }

@@ -12,11 +12,13 @@ const STEPS = [
 ] as const;
 
 const TOOLS = [
-  ["Resume library", "A base resume and a tailored version for each job, earlier drafts you can restore and three PDF layouts."],
+  ["Resume library", "A base resume and a tailored version for each job, earlier drafts, three PDF layouts and read-only links that can expire and count their openings."],
   ["Line coach", "Each bullet is checked for a clear opening, a real number and a readable length, with what to change."],
   ["Achievement bank", "Keep your best lines in one place. The ones that answer an advert are offered while you tailor."],
   ["Cover letters", "A first draft in three tones, built from your own bullet points and saved next to the application."],
   ["Application board", "Drag jobs from saved to offer. Follow-up dates and interviews surface as reminders inside the app."],
+  ["Offer comparison", "Type in the terms of each offer and see them side by side, with the date each needs an answer."],
+  ["Follow-up messages", "A short draft after you apply or interview, filled from the application. Copy it, send it yourself and log it."],
   ["Planner", "Tasks, interviews and follow-ups on one calendar, with a file you can add to your own calendar app."],
   ["Interview preparation", "Likely questions from the advert, marked by whether your resume backs them up, with room for answers."],
   ["Insights", "How far your applications get, how long replies take, a weekly goal and which saved job fits best."],
@@ -33,7 +35,8 @@ const QUESTIONS = [
 export default function Home() {
   return (
     <>
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-5">
+      <header className="masthead">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
         <Logo />
         <nav className="flex items-center gap-1 sm:gap-6" aria-label="Site">
           <a href="#how" className="hidden text-sm font-semibold text-muted hover:text-ink md:block">How it works</a>
@@ -42,6 +45,7 @@ export default function Home() {
           <Link href="/signin" className="btn btn-sm whitespace-nowrap hover:bg-sunk">Sign in</Link>
           <Link href="/signin?new=1" className="btn-accent btn-sm whitespace-nowrap"><span>Create<span className="hidden sm:inline"> account</span></span></Link>
         </nav>
+        </div>
       </header>
 
       <main>
@@ -51,7 +55,7 @@ export default function Home() {
               Cut your resume to <em className="relative inline-block">
                 fit the job.
                 <svg viewBox="0 0 300 20" preserveAspectRatio="none" className="stitch absolute -bottom-2 left-0 h-3 w-full" aria-hidden>
-                  <path d="M2 14C60 2 130 20 190 9s80-6 108 0" fill="none" stroke="#2a46aa" strokeWidth="3" />
+                  <path d="M2 14C60 2 130 20 190 9s80-6 108 0" fill="none" stroke="#c8235f" strokeWidth="3" />
                 </svg>
               </em>
             </h1>

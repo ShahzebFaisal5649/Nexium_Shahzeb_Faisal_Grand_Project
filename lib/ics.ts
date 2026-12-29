@@ -9,7 +9,7 @@ export interface Entry {
   title: string;
   /** YYYY-MM-DD for all-day entries, an ISO time otherwise. */
   at: string;
-  kind: "interview" | "follow" | "task";
+  kind: "interview" | "follow" | "task" | "reply";
   applicationId: string | null;
   done?: boolean;
 }
@@ -19,6 +19,7 @@ export function entries(applications: Application[], tasks: Task[]): Entry[] {
   for (const a of applications) {
     if (a.status === "rejected") continue;
     if (a.interviewAt) out.push({ id: `i-${a.id}`, title: `Interview: ${a.role}, ${a.company}`, at: a.interviewAt, kind: "interview", applicationId: a.id });
+    if (a.status === "offer" && a.offer?.replyBy) out.push({ id: `r-${a.id}`, title: `Reply to the offer from ${a.company}`, at: a.offer.replyBy, kind: "reply", applicationId: a.id });
     if (a.followUpOn) out.push({ id: `f-${a.id}`, title: `Follow up with ${a.company}`, at: a.followUpOn, kind: "follow", applicationId: a.id });
   }
   for (const t of tasks) {

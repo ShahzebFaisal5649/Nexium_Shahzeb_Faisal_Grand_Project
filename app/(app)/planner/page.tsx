@@ -13,8 +13,9 @@ const TONE: Record<Entry["kind"], string> = {
   interview: "bg-chalk-100 text-chalk-800",
   follow: "bg-brand-100 text-brand-700",
   task: "bg-sunk text-ink",
+  reply: "bg-good-100 text-good-700",
 };
-const DOT: Record<Entry["kind"], string> = { interview: "bg-chalk-500", follow: "bg-brand-600", task: "bg-ink" };
+const DOT: Record<Entry["kind"], string> = { interview: "bg-chalk-500", follow: "bg-brand-600", task: "bg-ink", reply: "bg-good-500" };
 const dayOf = (e: Entry) => (e.at.length === 10 ? e.at : localDay(new Date(e.at)));
 
 export default function Planner() {
@@ -93,7 +94,7 @@ export default function Planner() {
             <ul className="mt-2 space-y-1.5">
               {onDay.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className={`chip capitalize ${TONE[e.kind]}`}>{e.kind === "follow" ? "Follow up" : e.kind}</span>
+                  <span className={`chip capitalize ${TONE[e.kind]}`}>{e.kind === "follow" ? "Follow up" : e.kind === "reply" ? "Offer reply" : e.kind}</span>
                   <span className={e.done ? "text-muted line-through" : ""}>{e.title}</span>
                   {e.at.length > 10 && <span className="text-muted">{new Date(e.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>}
                   {e.applicationId && <Link className="link text-xs" href={`/applications/${e.applicationId}`}>Open</Link>}

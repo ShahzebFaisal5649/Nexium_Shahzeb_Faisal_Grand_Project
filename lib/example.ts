@@ -66,6 +66,9 @@ export function exampleData(now = new Date()) {
       appliedOn: status === "saved" ? null : day(-4 - i * 3),
       followUpOn: status === "applied" ? day(i === 1 ? 0 : 3) : null,
       interviewAt: status === "interview" ? `${day(3)}T15:00:00.000Z` : null,
+      offer: status === "offer"
+        ? { currency: "USD", base: 92_000, bonus: 5_000, leaveDays: 20, startOn: day(30), replyBy: day(5), note: "Two office days a week." }
+        : null,
     })),
     letters: [],
     tasks: [

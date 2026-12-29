@@ -8,7 +8,7 @@ const SHEET_W = 2.6;
 const SHEET_H = 3.6;
 const TEX_W = 520;
 const TEX_H = 720;
-const COLORS = { have: 0x2e8b5c, missing: 0xb03c28, active: 0xe0a02b };
+const COLORS = { have: 0x23855c, missing: 0xb2480f, active: 0xe0a02b };
 
 /** Draws a document and records where each skill is first mentioned (0 top, 1 bottom). */
 function page(heading: string, text: string, skills: string[], missing: string[]) {
@@ -16,7 +16,7 @@ function page(heading: string, text: string, skills: string[], missing: string[]
   const texture = painted(TEX_W, TEX_H, (c) => {
     c.fillStyle = "#fdfdfb";
     c.fillRect(0, 0, TEX_W, TEX_H);
-    c.fillStyle = "#181a20";
+    c.fillStyle = "#231a2e";
     c.font = '600 36px "Newsreader Variable", Georgia, serif';
     c.fillText(heading, 32, 54);
     c.fillRect(32, 70, TEX_W - 64, 3);
@@ -38,10 +38,10 @@ function page(heading: string, text: string, skills: string[], missing: string[]
       const found = skills.filter((s) => mentions(line, s));
       for (const skill of found) if (!at.has(skill)) at.set(skill, y - 6);
       if (found.length) {
-        c.fillStyle = found.every((s) => missing.includes(s)) ? "#f8e0da" : "#dbeee2";
+        c.fillStyle = found.every((s) => missing.includes(s)) ? "#fbe4d6" : "#dbeee2";
         c.fillRect(26, y - 17, TEX_W - 52, 23);
       }
-      c.fillStyle = "#3a3f4a";
+      c.fillStyle = "#43384f";
       c.fillText(line, 32, y);
     });
   });
@@ -90,7 +90,7 @@ export default function MatchScene({ resume, job }: { resume: string; job: strin
         const board = mesh(new THREE.PlaneGeometry(8, 4.7), new THREE.MeshStandardMaterial({ map: linen, roughness: 1 }));
         board.position.z = -0.45;
         world.add(board);
-        const oak = material(0x8a6440, 0.55);
+        const oak = material(0x5a4056, 0.55);
         for (const [w, h, x, y] of [[8.3, 0.18, 0, 2.43], [8.3, 0.18, 0, -2.43], [0.18, 5.04, -4.07, 0], [0.18, 5.04, 4.07, 0]] as const) {
           const rail = mesh(rounded(w, h, 0.24, 0.05), oak);
           rail.position.set(x, y, -0.38);
@@ -100,7 +100,7 @@ export default function MatchScene({ resume, job }: { resume: string; job: strin
           const paper = sheet(SHEET_W, SHEET_H, texture, 0.1);
           paper.position.x = i ? 2.05 : -2.05;
           paper.rotation.y = i ? -0.2 : 0.2;
-          const tack = pin(i ? 0xb03c28 : 0x2a46aa);
+          const tack = pin(i ? 0xb2480f : 0xc8235f);
           tack.rotation.x = Math.PI / 2;
           tack.position.set(0, SHEET_H / 2 - 0.14, 0.01);
           paper.add(tack);

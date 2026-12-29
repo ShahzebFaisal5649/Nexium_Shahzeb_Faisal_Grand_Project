@@ -112,7 +112,7 @@ export default function Resumes() {
         {shown.map((r, i) => (
           <li key={r.id} className="card lift rise flex flex-col p-0" style={{ animationDelay: `${i * 50}ms` }}>
             <Link href={`/resumes/${r.id}`} className="group block overflow-hidden rounded-t-xl border-b border-rule bg-sunk px-6 pt-5" aria-label={`Open ${r.title}`}>
-              <span className="block h-40 overflow-hidden whitespace-pre-line border border-b-0 border-rule bg-white px-4 py-3 text-[9px] leading-[1.45] text-[#3a3f4a] shadow-lift transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:-rotate-1">
+              <span className="block h-40 overflow-hidden whitespace-pre-line border border-b-0 border-rule bg-white px-4 py-3 text-[9px] leading-[1.45] text-[#43384f] shadow-lift transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:-rotate-1">
                 {r.content}
               </span>
             </Link>

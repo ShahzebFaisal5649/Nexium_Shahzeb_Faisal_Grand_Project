@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const SCHEMA = [
   "create schema if not exists resume_tailor",
@@ -112,4 +112,9 @@ export const SCHEMA = [
     updated_at timestamptz not null default now()
   )`,
   "create index if not exists bullets_user on resume_tailor.bullets (user_id)",
+  // Version 3: offer terms, and share links that can expire and are counted. Additive only.
+  "alter table resume_tailor.applications add column if not exists offer jsonb",
+  "alter table resume_tailor.resumes add column if not exists share_expires_at timestamptz",
+  "alter table resume_tailor.resumes add column if not exists share_views int not null default 0",
+  "alter table resume_tailor.resumes add column if not exists share_viewed_at timestamptz",
 ];

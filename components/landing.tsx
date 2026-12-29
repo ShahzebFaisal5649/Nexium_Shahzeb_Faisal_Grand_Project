@@ -11,7 +11,7 @@ export function HeroDesk() {
   const result = analyze(EXAMPLE_RESUME, EXAMPLE_JOB);
   return (
     <figure className="relative min-w-0">
-      <div className="stage border border-rule bg-[#a97b4f] shadow-lift">
+      <div className="stage border border-rule bg-[#4f3848] shadow-lift">
         <DeskScene resume={EXAMPLE_RESUME} job={EXAMPLE_JOB} />
       </div>
       <figcaption className="relative mx-3 -mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-rule bg-card px-4 py-3 text-sm shadow-lift sm:mx-8">

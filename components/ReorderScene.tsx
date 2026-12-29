@@ -29,7 +29,7 @@ export default function ReorderScene() {
         scene.add(world);
         // A cutting mat with its printed centimetre grid, under a clean page.
         const grid = painted(700, 600, (c) => {
-          c.fillStyle = "#2f5d52";
+          c.fillStyle = "#4d3862";
           c.fillRect(0, 0, 700, 600);
           for (let i = 0; i <= 700; i += 25) {
             c.fillStyle = i % 125 ? "rgba(230,245,238,.14)" : "rgba(230,245,238,.34)";
@@ -38,8 +38,8 @@ export default function ReorderScene() {
           }
         });
         const mat = mesh(new THREE.BoxGeometry(8, 6.8, 0.1), [
-          material(0x274d44), material(0x274d44), material(0x274d44), material(0x274d44),
-          new THREE.MeshStandardMaterial({ map: grid, roughness: 0.9 }), material(0x274d44),
+          material(0x3f2b52), material(0x3f2b52), material(0x3f2b52), material(0x3f2b52),
+          new THREE.MeshStandardMaterial({ map: grid, roughness: 0.9 }), material(0x3f2b52),
         ]);
         mat.position.z = -0.24;
         world.add(mat);
@@ -52,7 +52,7 @@ export default function ReorderScene() {
             transparent: true,
             toneMapped: false,
             map: painted(960, 88, (c) => {
-              c.fillStyle = "#181a20";
+              c.fillStyle = "#231a2e";
               c.font = '600 50px "Newsreader Variable", Georgia, serif';
               c.fillText("Experience", 4, 56);
               c.fillRect(0, 78, 960, 3);
@@ -68,13 +68,13 @@ export default function ReorderScene() {
             map: painted(960, 108, (c) => {
               c.fillStyle = hits ? "#fdfdfb" : "#e6e4dd";
               c.fillRect(0, 0, 960, 108);
-              c.fillStyle = hits ? "#2a46aa" : "#b4b2aa";
+              c.fillStyle = hits ? "#c8235f" : "#b4b2aa";
               c.fillRect(0, 0, 14, 108);
-              c.fillStyle = hits ? "#181a20" : "#5b606b";
+              c.fillStyle = hits ? "#231a2e" : "#5b606b";
               c.font = '600 30px "Instrument Sans Variable", Arial, sans-serif';
               c.fillText(text, 40, 52);
               c.font = '24px "Instrument Sans Variable", Arial, sans-serif';
-              c.fillStyle = hits ? "#2a46aa" : "#6b707b";
+              c.fillStyle = hits ? "#c8235f" : "#6b707b";
               c.fillText(hits ? `${hits} skill${hits > 1 ? "s" : ""} the advert asks for` : "Not asked for", 40, 88);
             }),
           });

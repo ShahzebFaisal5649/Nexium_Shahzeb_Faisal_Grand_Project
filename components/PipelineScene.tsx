@@ -11,7 +11,7 @@ export interface PipelineItem {
   status: Status;
 }
 
-const COLOR: Record<Status, number> = { saved: 0x8b909c, applied: 0x2a46aa, interview: 0xe0a02b, offer: 0x2e8b5c, rejected: 0xb03c28 };
+const COLOR: Record<Status, number> = { saved: 0x9d93ab, applied: 0xc8235f, interview: 0xe0a02b, offer: 0x23855c, rejected: 0xb2480f };
 const GAP = 1.75;
 const PER_STACK = 8;
 
@@ -34,7 +34,7 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
         scene.add(world);
         world.add(desk(30, 20));
         // Powder-coated steel trays with a low front lip and a brass label holder.
-        const steel = material(0x8a909e, 0.4, 0.55);
+        const steel = material(0x958ca3, 0.4, 0.55);
         const brass = material(0xc2a15a, 0.32, 0.85);
 
         const columns: THREE.Group[] = [];
@@ -65,7 +65,7 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
                 c.fillStyle = "#fbfaf5";
                 c.fillRect(0, 0, 424, 120);
                 c.textAlign = "center";
-                c.fillStyle = "#181a20";
+                c.fillStyle = "#231a2e";
                 c.font = '600 56px "Instrument Sans Variable", Arial, sans-serif';
                 c.fillText(`${status[0]!.toUpperCase()}${status.slice(1)}  ${mine.length}`, 212, 80);
               }),
@@ -83,10 +83,10 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
                 c.fillRect(0, 0, 360, 264);
                 c.fillStyle = `#${COLOR[status].toString(16).padStart(6, "0")}`;
                 c.fillRect(0, 0, 360, 34);
-                c.fillStyle = "#181a20";
+                c.fillStyle = "#231a2e";
                 c.font = '700 40px "Instrument Sans Variable", Arial, sans-serif';
                 c.fillText(item.company.slice(0, 16), 22, 176, 320);
-                c.fillStyle = "#565b66";
+                c.fillStyle = "#5d546a";
                 c.font = '30px "Instrument Sans Variable", Arial, sans-serif';
                 c.fillText(item.role.slice(0, 22), 22, 224, 320);
               }),

@@ -10,11 +10,12 @@ import type { Context, Route } from "./router";
 
 const RESUME = `id, title, content, kind, base_id as "baseId", role, company, job_description as "jobDescription",
   score_before as "scoreBefore", score_after as "scoreAfter", template, is_primary as "isPrimary",
-  share_token as "shareToken", created_at as "createdAt", updated_at as "updatedAt"`;
+  share_token as "shareToken", share_expires_at as "shareExpiresAt", share_views as "shareViews",
+  share_viewed_at as "shareViewedAt", created_at as "createdAt", updated_at as "updatedAt"`;
 const LETTER = `id, title, content, application_id as "applicationId", created_at as "createdAt", updated_at as "updatedAt"`;
 const APPLICATION = `id, company, role, status, match_score as "matchScore", resume_id as "resumeId",
   job_description as "jobDescription", job_url as "jobUrl", location, salary, contact, notes,
-  applied_on as "appliedOn", follow_up_on as "followUpOn", interview_at as "interviewAt", prep,
+  applied_on as "appliedOn", follow_up_on as "followUpOn", interview_at as "interviewAt", prep, offer,
   created_at as "createdAt", updated_at as "updatedAt"`;
 
 const TASK = `id, application_id as "applicationId", title, due_on as "dueOn", done, created_at as "createdAt", updated_at as "updatedAt"`;
@@ -57,7 +58,21 @@ const letterFields = {
 };
 const newLetter = z.object({ ...letterFields, applicationId: letterFields.applicationId.default(null) });
 
+const money = z.number().int("Use whole amounts.").min(0, "Amounts cannot be negative.").max(1_000_000_000, "That amount is too large.").nullable();
+const offer = z
+  .object({
+    currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a three letter currency code, such as USD."),
+    base: money,
+    bonus: money,
+    leaveDays: z.number().int().min(0).max(366, "Leave days must be 366 or fewer.").nullable(),
+    startOn: day,
+    replyBy: day,
+    note: z.string().trim().max(1000, "That note is too long."),
+  })
+  .nullable();
+
 const applicationFields = {
+  offer,
   company: title.describe("company"),
   role: title,
   status: z.enum(STATUSES),
@@ -93,6 +108,7 @@ const newApplication = z.object({
   followUpOn: day.default(null),
   interviewAt: applicationFields.interviewAt.default(null),
   prep: applicationFields.prep.default({}),
+  offer: offer.default(null),
 });
 const applicationPatch = z.object(applicationFields).partial();
 
@@ -116,14 +132,14 @@ const newBullet = z.object({ ...bulletFields, tag: bulletFields.tag.default("") 
 
 const COLUMN: Record<string, string> = {
   baseId: "base_id", jobDescription: "job_description", scoreBefore: "score_before", scoreAfter: "score_after",
-  isPrimary: "is_primary", applicationId: "application_id", matchScore: "match_score", resumeId: "resume_id",
+  isPrimary: "is_primary", shareExpiresAt: "share_expires_at", shareViews: "share_views", shareViewedAt: "share_viewed_at", applicationId: "application_id", matchScore: "match_score", resumeId: "resume_id",
   jobUrl: "job_url", dueOn: "due_on", appliedOn: "applied_on", followUpOn: "follow_up_on", interviewAt: "interview_at",
 };
 /** Column names come only from our own schemas, never from the request. */
 const columns = (input: object) =>
   Object.entries(input)
     .filter(([, value]) => value !== undefined)
-    .map(([key, value]) => ({ column: COLUMN[key] ?? key, value: key === "prep" ? JSON.stringify(value) : value }));
+    .map(([key, value]) => ({ column: COLUMN[key] ?? key, value: (key === "prep" || key === "offer") && value !== null ? JSON.stringify(value) : value }));
 
 async function insert<T>(q: Query, table: string, userId: string, input: object, returning: string) {
   const cols = columns(input);
@@ -322,8 +338,17 @@ export const dataRoutes: Route[] = [
     path: "resumes/:id/share",
     async handler(ctx) {
       await own(ctx.db.query, "resumes", ctx.userId, ctx.params.id!, "Resume");
-      const { on } = parse(z.object({ on: z.boolean() }), ctx.body);
-      return update<Resume>(ctx.db.query, "resumes", ctx.userId, ctx.params.id!, { share_token: on ? newToken(18) : null }, RESUME);
+      const { on, days } = parse(
+        z.object({ on: z.boolean(), days: z.union([z.literal(7), z.literal(30), z.literal(90)]).nullable().default(null) }),
+        ctx.body,
+      );
+      // A new link starts its count again.
+      return update<Resume>(ctx.db.query, "resumes", ctx.userId, ctx.params.id!, {
+        share_token: on ? newToken(18) : null,
+        shareExpiresAt: on && days ? new Date(Date.now() + days * 86_400_000).toISOString() : null,
+        shareViews: 0,
+        shareViewedAt: null,
+      }, RESUME);
     },
   },
   {
@@ -334,7 +359,8 @@ export const dataRoutes: Route[] = [
       await rateLimit(ctx.db, `share:${ctx.ip}`, 120, 600);
       // Only the text of the resume is public: not its title (a tailored one names the job), scores or account details.
       const [row] = await ctx.db.query(
-        "select content, template from resume_tailor.resumes where share_token = $1",
+        `update resume_tailor.resumes set share_views = share_views + 1, share_viewed_at = now()
+         where share_token = $1 and (share_expires_at is null or share_expires_at > now()) returning content, template`,
         [ctx.params.token],
       );
       if (!row) return fail(404, "This link is no longer shared.");

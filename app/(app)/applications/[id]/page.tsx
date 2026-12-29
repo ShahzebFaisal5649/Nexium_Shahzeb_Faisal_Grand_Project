@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useState } from "react";
 import { Alert, Empty, PageTitle, STATUS_STYLE, formatDay, useFeedback } from "@/components/ui";
+import { FollowUp } from "@/components/FollowUp";
+import { OfferForm } from "@/components/OfferForm";
 import { AddTask, TaskList } from "@/components/TaskList";
 import { useWorkspace } from "@/components/Workspace";
 import { analyze } from "@/lib/analyze";
@@ -166,7 +168,7 @@ function Timeline({ application }: { application: Application }) {
     () => api<ApplicationEvent[]>(`applications/${application.id}/events`).then(setEvents).catch((e) => setError(errorText(e))),
     [application.id, setError],
   );
-  useEffect(() => void load(), [load, application.status]);
+  useEffect(() => void load(), [load, application.status, application.updatedAt]);
 
   async function add(event: React.FormEvent) {
     event.preventDefault();
@@ -205,7 +207,7 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
   const { data, run, error } = useWorkspace();
   const { confirm } = useFeedback();
   const router = useRouter();
-  const [tab, setTab] = useState<"details" | "tasks" | "prep">("details");
+  const [tab, setTab] = useState<"details" | "tasks" | "prep" | "message" | "offer">("details");
   const application = data.applications.find((a) => a.id === id);
 
   if (!application) {
@@ -265,12 +267,16 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
           <div role="group" aria-label="Section" className="seg mb-3">
-            {([["details", "Details"], ["tasks", "Tasks"], ["prep", "Interview preparation"]] as const).map(([key, label]) => (
+            {([["details", "Details"], ["tasks", "Tasks"], ["prep", "Interview preparation"], ["message", "Message"], ["offer", "Offer terms"]] as const)
+              .filter(([key]) => key !== "offer" || application.status === "offer" || application.offer)
+              .map(([key, label]) => (
               <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
             ))}
           </div>
           {tab === "details" && <Details key={`${application.id}-${application.appliedOn}`} application={application} />}
           {tab === "tasks" && <Tasks application={application} />}
+          {tab === "message" && <FollowUp key={`${application.id}-${application.status}`} application={application} />}
+          {tab === "offer" && <OfferForm key={application.id} application={application} />}
           {tab === "prep" && <Preparation key={application.id} application={application} />}
         </div>
         <Timeline application={application} />

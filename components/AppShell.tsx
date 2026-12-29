@@ -1,5 +1,5 @@
 "use client";
-import { Bell, Briefcase, CalendarDays, ChartNoAxesColumn, Ellipsis, FileText, LayoutDashboard, LogOut, Mail, Plus, Scissors, Search, Settings, Trophy } from "lucide-react";
+import { BadgeDollarSign, Bell, Briefcase, CalendarDays, ChartNoAxesColumn, Ellipsis, FileText, LayoutDashboard, LogOut, Mail, Plus, Scissors, Search, Settings, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -23,6 +23,7 @@ const GROUPS = [
     title: "Follow through",
     items: [
       { href: "/applications", label: "Applications", icon: Briefcase },
+      { href: "/offers", label: "Offers", icon: BadgeDollarSign },
       { href: "/planner", label: "Planner", icon: CalendarDays },
       { href: "/insights", label: "Insights", icon: ChartNoAxesColumn },
     ],
@@ -154,11 +155,11 @@ function Shell({ children }: { children: React.ReactNode }) {
       key={href}
       href={href}
       aria-current={active(href) ? "page" : undefined}
-      className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-        active(href) ? "bg-card text-ink shadow-sheet" : "text-muted hover:bg-card/60 hover:text-ink"
+      className={`group flex items-center gap-3 border-l-4 px-3 py-2 text-sm font-semibold transition ${
+        active(href) ? "border-brand-600 bg-sunk text-ink" : "border-transparent text-muted hover:text-ink"
       }`}
     >
-      <Icon className={`h-4 w-4 transition group-hover:scale-110 ${active(href) ? "text-brand-600" : ""}`} aria-hidden />
+      <Icon className={`h-4 w-4 ${active(href) ? "text-brand-600" : ""}`} aria-hidden />
       {label}
     </Link>
   );
@@ -171,55 +172,46 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen lg:flex">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-rule bg-paper px-4 py-2 lg:hidden">
-        <Logo href="/dashboard" />
-        <div className="flex gap-1.5">
-          <button type="button" className="btn-ghost btn-sm" onClick={() => setPanel("search")} aria-label="Search">
+    <div className="min-h-screen">
+      <header className="masthead sticky top-0 z-20">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-8">
+          <Logo href="/dashboard" />
+          <span className="flex-1" />
+          <button type="button" className="btn-ghost btn-sm lg:w-64 lg:justify-start lg:font-normal lg:text-muted" onClick={() => setPanel("search")} aria-label="Search">
             <Search className="h-4 w-4" aria-hidden />
+            <span className="hidden lg:inline">Search everything</span>
+            <kbd className="ml-auto hidden border border-rule px-1.5 font-sans text-[10px] lg:inline">Ctrl K</kbd>
           </button>
           {bell}
+          <Link href="/settings" className="btn-ghost btn-sm hidden lg:inline-flex" aria-label={`Settings for ${user.name}`} aria-current={active("/settings") ? "page" : undefined}>
+            <Settings className="h-4 w-4" aria-hidden /> <span className="max-w-[9rem] truncate">{user.name}</span>
+          </Link>
+          <button type="button" className="btn-ghost btn-sm hidden lg:inline-flex" onClick={signOut} aria-label="Sign out">
+            <LogOut className="h-4 w-4" aria-hidden />
+          </button>
         </div>
+        <nav aria-label="Main" className="hidden border-t border-rule lg:block">
+          <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-6">
+            {NAV.filter((n) => n.href !== "/settings").map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active(href) ? "page" : undefined}
+                className={`whitespace-nowrap border-b-[3px] px-2 py-2.5 text-[13px] font-bold transition ${
+                  active(href) ? "border-brand-600 text-ink" : "border-transparent text-muted hover:border-ink/30 hover:text-ink"
+                }`}
+              >
+                {label}
+              </Link>
+            ))}
+            <Link href="/tailor" className="btn-primary btn-sm ml-auto whitespace-nowrap"><Plus className="h-4 w-4" aria-hidden /> New version</Link>
+          </div>
+        </nav>
       </header>
 
-      <aside className="hidden border-r border-rule bg-sunk lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
-        <div className="px-5 py-5">
-          <Logo href="/dashboard" />
-        </div>
-        <div className="px-3">
-          <Link href="/tailor" className="btn-primary w-full"><Plus className="h-4 w-4" aria-hidden /> Tailor a resume</Link>
-        </div>
-        <nav aria-label="Main" className="mt-4 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
-          {item(HOME)}
-          {GROUPS.map((group) => (
-            <div key={group.title} className="pt-3">
-              <p className="eyebrow px-3 pb-1 text-[10px]">{group.title}</p>
-              {group.items.map(item)}
-            </div>
-          ))}
-          <div className="pt-3">{item(SETTINGS)}</div>
-        </nav>
-        <div className="border-t border-rule px-5 py-4 text-sm">
-          <p className="truncate font-semibold">{user.name}</p>
-          <p className="truncate text-xs text-muted">{user.email}</p>
-          <button type="button" className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted underline hover:text-ink" onClick={signOut}>
-            <LogOut className="h-3 w-3" aria-hidden /> Sign out
-          </button>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-10 hidden items-center justify-end gap-2 border-b border-rule bg-paper px-8 py-2.5 lg:flex">
-          <button type="button" className="btn-ghost btn-sm mr-auto w-80 justify-start font-normal text-muted" onClick={() => setPanel("search")}>
-            <Search className="h-4 w-4" aria-hidden /> Search everything
-            <kbd className="ml-auto rounded border border-rule px-1.5 font-sans text-[10px]">Ctrl K</kbd>
-          </button>
-          {bell}
-        </div>
-        <main className="pb-28 lg:pb-12">
-          <div key={path} className="rise mx-auto max-w-6xl p-4 sm:p-8">{children}</div>
-        </main>
-      </div>
+      <main className="pb-28 lg:pb-12">
+        <div key={path} className="rise mx-auto max-w-6xl p-4 sm:p-8">{children}</div>
+      </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-rule bg-card lg:hidden">
         {NAV.filter((n) => TABS.includes(n.href)).map(({ href, label, icon: Icon }) => (

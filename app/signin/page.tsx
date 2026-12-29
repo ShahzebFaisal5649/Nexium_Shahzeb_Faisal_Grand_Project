@@ -58,7 +58,7 @@ export default function SignIn() {
       <aside className="relative flex flex-col gap-4 border-b border-rule bg-sunk p-6 lg:border-b-0 lg:border-r lg:p-10">
         <Logo />
         <p className="hidden max-w-md font-display text-4xl leading-tight lg:block">One resume is the cloth. Each job gets its own cut.</p>
-        <div className="stage hidden flex-1 border border-rule bg-[#a97b4f] shadow-lift lg:block">
+        <div className="stage hidden flex-1 border border-rule bg-[#4f3848] shadow-lift lg:block">
           {wide && <DeskScene resume={EXAMPLE_RESUME} job={EXAMPLE_JOB} className="h-full min-h-[360px]" />}
         </div>
         <p className="hidden text-sm text-muted lg:block">Your resumes are visible to you only, unless you turn on a share link.</p>
