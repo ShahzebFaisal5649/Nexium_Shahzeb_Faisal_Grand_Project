@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const SCHEMA = [
   "create schema if not exists resume_tailor",
@@ -90,4 +90,26 @@ export const SCHEMA = [
     updated_at timestamptz not null default now()
   )`,
   "create index if not exists letters_user on resume_tailor.letters (user_id)",
+  // Version 2: planner tasks, the achievement bank and a weekly goal. Safe to run over version 1.
+  "alter table resume_tailor.users add column if not exists weekly_goal int not null default 5",
+  `create table if not exists resume_tailor.tasks (
+    id uuid primary key,
+    user_id uuid not null references resume_tailor.users(id) on delete cascade,
+    application_id uuid references resume_tailor.applications(id) on delete cascade,
+    title text not null,
+    due_on date,
+    done boolean not null default false,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  )`,
+  "create index if not exists tasks_user on resume_tailor.tasks (user_id)",
+  `create table if not exists resume_tailor.bullets (
+    id uuid primary key,
+    user_id uuid not null references resume_tailor.users(id) on delete cascade,
+    text text not null,
+    tag text not null default '',
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  )`,
+  "create index if not exists bullets_user on resume_tailor.bullets (user_id)",
 ];

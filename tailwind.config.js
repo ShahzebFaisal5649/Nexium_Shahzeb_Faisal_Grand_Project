@@ -4,20 +4,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: "#141c19", 800: "#1d2723", 700: "#2a3732", 300: "#aab6b0" },
-        paper: "#f3f1ea",
-        card: "#fffefa",
-        rule: "#dad6c9",
-        muted: "#59645e",
-        brand: { 50: "#e8f0eb", 100: "#d3e4d9", 500: "#2f7a5b", 600: "#1f5c43", 700: "#174632" },
-        chalk: { 100: "#fbeccb", 400: "#efb443", 500: "#e3a02a", 800: "#7a4f08" },
-        brick: { 100: "#f6dfd9", 600: "#a93a26", 800: "#86291a" },
+        // Stone paper, charcoal ink and one cobalt accent, like pen on a pattern sheet.
+        ink: { DEFAULT: "#181a20", 800: "#23262e", 700: "#353945", 300: "#b0b4c0" },
+        paper: "#f3f2ee",
+        sunk: "#e9e7e1",
+        card: "#ffffff",
+        rule: "#dbd9d2",
+        muted: "#565b66",
+        brand: { 50: "#eef1fb", 100: "#dce3f8", 500: "#3d5cc7", 600: "#2a46aa", 700: "#1f3584" },
+        good: { 100: "#dbeee2", 500: "#2e8b5c", 700: "#1b6241" },
+        chalk: { 100: "#fbedcd", 400: "#efb443", 500: "#e0a02b", 800: "#754b07" },
+        brick: { 100: "#f8e0da", 600: "#b03c28", 800: "#8a2b1b" },
       },
       fontFamily: {
-        sans: ["'Libre Franklin'", "system-ui", "Segoe UI", "sans-serif"],
-        display: ["'Libre Caslon Text'", "Georgia", "serif"],
+        sans: ["'Instrument Sans Variable'", "system-ui", "Segoe UI", "sans-serif"],
+        display: ["'Newsreader Variable'", "Georgia", "serif"],
       },
-      boxShadow: { lift: "0 18px 40px -22px rgba(20, 28, 25, 0.45)" },
+      boxShadow: {
+        sheet: "0 1px 2px rgba(24,26,32,.06), 0 6px 18px -12px rgba(24,26,32,.18)",
+        lift: "0 2px 4px rgba(24,26,32,.06), 0 24px 44px -24px rgba(24,26,32,.42)",
+      },
     },
   },
   plugins: [],

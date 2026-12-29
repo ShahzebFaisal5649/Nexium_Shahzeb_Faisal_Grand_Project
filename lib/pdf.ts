@@ -7,7 +7,7 @@ const PAGE = { width: 595.28, height: 841.89 };
 const ink = rgb(0.07, 0.09, 0.15);
 const STYLES = {
   classic: { regular: StandardFonts.TimesRoman, bold: StandardFonts.TimesRomanBold, size: 11, name: 20, margin: 54, heading: ink },
-  modern: { regular: StandardFonts.Helvetica, bold: StandardFonts.HelveticaBold, size: 10.5, name: 22, margin: 54, heading: rgb(0.12, 0.36, 0.26) },
+  modern: { regular: StandardFonts.Helvetica, bold: StandardFonts.HelveticaBold, size: 10.5, name: 22, margin: 54, heading: rgb(0.16, 0.27, 0.67) },
   compact: { regular: StandardFonts.Helvetica, bold: StandardFonts.HelveticaBold, size: 9.5, name: 16, margin: 40, heading: ink },
 };
 

@@ -4,25 +4,38 @@ import { useMemo, useState } from "react";
 import { analyze } from "@/lib/analyze";
 import { EXAMPLE_JOB, EXAMPLE_RESUME, exampleData } from "@/lib/example";
 import { LIMITS } from "@/lib/types";
-import { MatchScene, PipelineScene } from "./scenes";
-import { ScoreRing } from "./ui";
+import { DeskScene, MatchScene, PipelineScene } from "./scenes";
+import { CountUp, ScoreRing } from "./ui";
 
-export function HeroDemo() {
-  const score = analyze(EXAMPLE_RESUME, EXAMPLE_JOB).score;
+export function HeroDesk() {
+  const result = analyze(EXAMPLE_RESUME, EXAMPLE_JOB);
   return (
-    <div className="min-w-0 rounded-md border border-ink-700 bg-ink-800 p-3 sm:p-5">
-      <p className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-        <span className="font-semibold">Example: a full-stack role</span>
-        <span className="text-ink-300">Match <strong className="font-display text-2xl text-chalk-400">{score}</strong> / 100</span>
-      </p>
-      <MatchScene resume={EXAMPLE_RESUME} job={EXAMPLE_JOB} dark />
+    <figure className="relative min-w-0">
+      <div className="stage border border-rule bg-[#a97b4f] shadow-lift">
+        <DeskScene resume={EXAMPLE_RESUME} job={EXAMPLE_JOB} />
+      </div>
+      <figcaption className="relative mx-3 -mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-rule bg-card px-4 py-3 text-sm shadow-lift sm:mx-8">
+        <span className="font-display text-3xl text-brand-700"><CountUp value={result.score} /><span className="text-base text-muted"> / 100</span></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Example match for a full-stack role</span>
+          <span className="text-muted">{result.matchedSkills.length} skills found on the page, {result.missingSkills.length} required ones missing</span>
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export function LandingThreads() {
+  return (
+    <div className="card">
+      <MatchScene resume={EXAMPLE_RESUME} job={EXAMPLE_JOB} />
     </div>
   );
 }
 
 export function LandingBoard() {
   const items = useMemo(() => exampleData().applications.map((a) => ({ id: a.id, company: a.company, role: a.role, status: a.status })), []);
-  return <div className="mt-6"><PipelineScene items={items} /></div>;
+  return <div className="stage mt-8 border border-rule bg-card shadow-lift"><PipelineScene items={items} /></div>;
 }
 
 export function ScoreChecker() {
@@ -40,7 +53,7 @@ export function ScoreChecker() {
         <span className="label">The job advert</span>
         <textarea className="field h-64" maxLength={LIMITS.jobDescription} value={job} onChange={(e) => setJob(e.target.value)} placeholder="Paste the job description here" />
       </label>
-      <div className="card flex flex-col items-center text-center lg:mt-6" aria-live="polite">
+      <div className="card flex flex-col items-center justify-center text-center lg:mt-6" aria-live="polite">
         {result ? (
           <>
             <ScoreRing score={result.score} />
@@ -52,7 +65,7 @@ export function ScoreChecker() {
           </>
         ) : (
           <>
-            <p className="text-sm text-muted">Paste both texts to see the score.</p>
+            <p className="text-sm text-muted">Paste both texts, at least a few lines each, to see the score.</p>
             <button type="button" className="btn-ghost mt-4" onClick={() => { setResume(EXAMPLE_RESUME); setJob(EXAMPLE_JOB); }}>
               Fill in an example
             </button>

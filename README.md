@@ -1,25 +1,39 @@
 # Resume Tailor
 
-See how well your resume matches a job, tailor it without inventing anything, export a clean PDF and track every application.
+See how well your resume matches a job, tailor it without inventing anything, export a clean PDF and follow every application through.
+
+Live: https://resume-tailor-five-rho.vercel.app
 
 ![Home](docs/screenshots/home.png)
 
+Full guide with architecture, data model, API and QA results: [docs/ResumeTailor-Documentation.pdf](docs/ResumeTailor-Documentation.pdf).
+
 ## Features
 
-- **Accounts** with server-side sessions, password change, one-time recovery codes and account deletion.
-- **Resume library**: upload PDF, DOCX, TXT or MD (up to 2 MB), edit with a live preview and screening checks, keep earlier drafts, choose between three PDF layouts, share a read-only link.
-- **Match score** from required and nice-to-have skills (65%), recurring job keywords (20%) and basic ATS checks (15%). It is a guide, not a prediction of how a real applicant tracking system will rank you.
-- **Honest tailoring**, saved as a version of your base resume, with every changed line marked. With a Gemini key, a draft that mentions a known skill or a number that is not in your resume is rejected. Without a key, or if Gemini fails, a rule-based engine only reorders bullets and skills and adds one summary line.
-- **Cover letters** in three tones, built from your own bullet points and saved.
-- **Applications** on a drag-and-drop board or list, with history, follow-up dates, interview times, in-app reminders and interview preparation.
-- **Dashboard** with your pipeline in 3D, weekly activity and the skills your saved jobs ask for that your resume does not show.
-- Search (Ctrl+K), JSON export and import, CSV export.
+**Write**
 
-| Dashboard | Applications |
+- **Resume library**: upload PDF, DOCX, TXT or MD (up to 2 MB), edit with a live preview, keep earlier drafts, choose between three PDF layouts, share a read-only link.
+- **Screening checks and line coach**: basic layout checks, and advice on each bullet (clear opening, a real number, readable length).
+- **Match score** from required and nice-to-have skills (65%), recurring job keywords (20%) and the screening checks (15%). It is a guide, not a prediction of how a real applicant tracking system will rank you.
+- **Honest tailoring**, saved as a version of your base resume with every changed line marked. Without a Gemini key, a rule-based engine only reorders your bullets and skills and adds one summary line. With a key, a Gemini draft that mentions a known skill or a number that is not in your resume is rejected.
+- **Achievement bank**: keep your best lines; those that answer an advert are offered while you tailor, and are added only when you choose.
+- **Cover letters** in three tones, built from your own bullet points.
+
+**Follow through**
+
+- **Applications** on a drag-and-drop board or list, with history, follow-up dates, interview times, in-app reminders, tasks, interview preparation and a warning when you add the same role twice.
+- **Planner**: a month calendar of interviews, follow-ups and tasks, with a `.ics` file for your own calendar app.
+- **Insights**: how far applications get, days to an interview, match score by outcome, a weekly goal and your saved jobs ranked by fit.
+- **Dashboard**, search (Ctrl+K), JSON export and import, CSV export, account deletion.
+
+| Dashboard | Tailor |
 | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Applications](docs/screenshots/applications.png) |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Tailor](docs/screenshots/tailor.png) |
+| ![Planner](docs/screenshots/planner.png) | ![Insights](docs/screenshots/insights.png) |
 
-## Run it
+All names and figures in the screenshots are made-up example data.
+
+## Run it locally
 
 Needs Node.js 20 or newer.
 
@@ -30,24 +44,20 @@ npm run dev
 
 Open http://localhost:3000. Without `DATABASE_URL`, development uses an embedded PGlite database in `.data/`.
 
+To run a production build locally, set `PGLITE_DIR` (for example `.data/pglite`) or `DATABASE_URL`, then `npm run build` and `npm start`.
+
 ## Configuration
 
 | Variable | Effect |
 | --- | --- |
-| `DATABASE_URL` | Postgres connection string. Required when deployed: without it the API answers 503. |
+| `DATABASE_URL` (or `POSTGRES_URL`) | Postgres connection string. Required when deployed: without it the API answers 503. |
+| `PGLITE_DIR` | Folder for the embedded database when running a production build locally. |
 | `GEMINI_API_KEY` | Optional. Tailoring is written by Gemini. Resume and job text are sent to Google, so check the terms of your key's tier. |
 | `GEMINI_MODEL` | Defaults to `gemini-flash-latest`. |
 
-All tables live in the `resume_tailor` schema and are created on first use, so the database can be shared with other apps.
+All tables live in the `resume_tailor` schema and are created or upgraded on first use, so the database can be shared with other apps.
 
-## Security notes
-
-- Passwords are hashed with scrypt. Session tokens are random, stored hashed, and sent in an HttpOnly, SameSite=Lax cookie.
-- Every query is scoped to the signed-in user. Requests that change data must come from the same origin with the app's request header.
-- Sign-up, sign-in, recovery, tailoring and uploads are rate limited in the database, so the limits hold across server instances.
-- No email is sent. A forgotten password can only be reset with a recovery code created in Settings.
-
-## Development
+## Tests
 
 ```bash
 npm run lint
@@ -56,18 +66,24 @@ npm run type-check
 npm test
 ```
 
-The tests run the real API handlers against Postgres (PGlite) in memory. CI runs the same steps.
+53 tests. The API tests run the real handlers against Postgres (PGlite) in memory, including access between two accounts and the upgrade from the earlier database version. CI runs the same steps and `npm audit`.
 
-To run a production build locally, set `PGLITE_DIR` (for example `.data/pglite`) or `DATABASE_URL`, then `npm run build` and `npm start`.
+## Deployment
 
-## Deploy
+Import the repository on Vercel and set `DATABASE_URL`. `GEMINI_API_KEY` is optional. No other configuration is needed.
 
-On Vercel, import the repository and set `DATABASE_URL`. No other configuration is needed.
+## Security
+
+- Passwords are hashed with scrypt. Session tokens are random, stored hashed and sent in an HttpOnly, SameSite=Lax cookie.
+- Every query is scoped to the signed-in user. Requests that change data must come from the same origin with the app's request header.
+- Sign-up, sign-in, recovery, tailoring and uploads are rate limited in the database, so limits hold across server instances.
+- A content security policy, `X-Frame-Options`, `nosniff` and a strict referrer policy are set on every response.
+- No email is sent. A forgotten password can only be reset with a recovery code created in Settings.
 
 ## Limits
 
 - PDF export covers Latin characters only.
 - Scanned (image) PDFs cannot be read, and complex multi-column layouts may extract out of order.
 - Skill matching uses a built-in list (`lib/skills.ts`), mostly software and data roles.
-
-Planning documents from the original project are in [`docs/`](docs/); they describe ideas that are not all built.
+- The line coach follows fixed rules written for English.
+- Signing up tells you if an email already has an account, and there is no email verification.

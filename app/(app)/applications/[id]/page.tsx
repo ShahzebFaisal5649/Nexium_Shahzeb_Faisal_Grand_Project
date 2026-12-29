@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useState } from "react";
 import { Alert, Empty, PageTitle, STATUS_STYLE, formatDay, useFeedback } from "@/components/ui";
+import { AddTask, TaskList } from "@/components/TaskList";
 import { useWorkspace } from "@/components/Workspace";
 import { analyze } from "@/lib/analyze";
 import { api, errorText } from "@/lib/api-client";
+import { localDay } from "@/lib/notices";
 import { prepQuestions } from "@/lib/prep";
 import { LIMITS, STATUSES, type Application, type ApplicationEvent, type Status } from "@/lib/types";
 import { safeUrl } from "@/lib/url";
@@ -123,6 +125,39 @@ function Preparation({ application }: { application: Application }) {
   );
 }
 
+const SUGGESTED: Record<Status, string[]> = {
+  saved: ["Tailor the resume for this job", "Draft a cover letter", "Send the application"],
+  applied: ["Check for a reply", "Find a contact at the company"],
+  interview: ["Read about the company", "Write answers to the preparation questions", "Send a thank-you note"],
+  offer: ["Read the offer in full", "List questions about pay and start date", "Reply to the offer"],
+  rejected: ["Ask for feedback", "Note what to change next time"],
+};
+
+function Tasks({ application }: { application: Application }) {
+  const { data, run } = useWorkspace();
+  const mine = data.tasks.filter((t) => t.applicationId === application.id);
+  const ideas = SUGGESTED[application.status].filter((idea) => !mine.some((t) => t.title === idea));
+  return (
+    <section className="card">
+      <AddTask applicationId={application.id} />
+      {!mine.length && <p className="mt-4 text-sm text-muted">No tasks for this application yet.</p>}
+      <div className="mt-2"><TaskList tasks={mine} /></div>
+      {!!ideas.length && (
+        <div className="mt-4 border-t border-rule pt-3">
+          <p className="eyebrow">Common next steps</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {ideas.map((idea) => (
+              <li key={idea}>
+                <button type="button" className="btn-ghost btn-sm" onClick={() => run(() => api("tasks", "POST", { title: idea, applicationId: application.id }))}>+ {idea}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Timeline({ application }: { application: Application }) {
   const { setError } = useWorkspace();
   const [events, setEvents] = useState<ApplicationEvent[] | null>(null);
@@ -146,7 +181,7 @@ function Timeline({ application }: { application: Application }) {
 
   return (
     <aside className="card h-fit">
-      <h2 className="text-xl font-bold">History</h2>
+      <h2 className="text-2xl">History</h2>
       <form onSubmit={add} className="mt-3 flex gap-2">
         <input className="field min-w-0 flex-1" aria-label="Add a note to the history" placeholder="Called the recruiter..." required maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn-ghost">Log</button>
@@ -170,7 +205,7 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
   const { data, run, error } = useWorkspace();
   const { confirm } = useFeedback();
   const router = useRouter();
-  const [tab, setTab] = useState<"details" | "prep">("details");
+  const [tab, setTab] = useState<"details" | "tasks" | "prep">("details");
   const application = data.applications.find((a) => a.id === id);
 
   if (!application) {
@@ -208,7 +243,7 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
               key={s}
               type="button"
               aria-pressed={application.status === s}
-              onClick={() => application.status !== s && run(() => api(`applications/${application.id}`, "PATCH", { status: s }))}
+              onClick={() => application.status !== s && run(() => api(`applications/${application.id}`, "PATCH", { status: s, ...(s === "applied" && !application.appliedOn && { appliedOn: localDay() }) }))}
               className={`border-t-4 pt-2 text-[11px] font-semibold capitalize transition sm:text-sm ${
                 application.status === s
                   ? s === "rejected" ? "border-brick-600 text-brick-800" : "border-brand-600 text-brand-700"
@@ -229,14 +264,14 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
-          <div role="group" aria-label="Section" className="mb-3 flex gap-1">
-            {([["details", "Details"], ["prep", "Interview preparation"]] as const).map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`btn btn-sm ${tab === key ? "bg-ink text-paper" : "border border-rule bg-card"}`}>{label}</button>
+          <div role="group" aria-label="Section" className="seg mb-3">
+            {([["details", "Details"], ["tasks", "Tasks"], ["prep", "Interview preparation"]] as const).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
             ))}
           </div>
-          {tab === "details"
-            ? <Details key={application.id} application={application} />
-            : <Preparation key={application.id} application={application} />}
+          {tab === "details" && <Details key={`${application.id}-${application.appliedOn}`} application={application} />}
+          {tab === "tasks" && <Tasks application={application} />}
+          {tab === "prep" && <Preparation key={application.id} application={application} />}
         </div>
         <Timeline application={application} />
       </div>

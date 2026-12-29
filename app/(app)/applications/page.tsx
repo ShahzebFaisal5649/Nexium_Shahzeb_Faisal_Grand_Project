@@ -17,6 +17,10 @@ function AddForm({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const primary = data.resumes.find((r) => r.isPrimary);
+  const [company, setCompany] = useState("");
+  const [role, setRole] = useState("");
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const twin = data.applications.find((a) => same(a.company, company) && same(a.role, role));
 
   async function add(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -27,6 +31,7 @@ function AddForm({ onClose }: { onClose: () => void }) {
       api<Application>("applications", "POST", {
         ...form,
         resumeId: primary?.id ?? null,
+        appliedOn: form.status === "applied" ? localDay() : null,
         matchScore: primary && description.length >= 30 ? analyze(primary.content, description).score : null,
       }),
     );
@@ -38,8 +43,13 @@ function AddForm({ onClose }: { onClose: () => void }) {
     <Modal title="Add an application" onClose={onClose} wide>
       <form onSubmit={add} className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2"><Alert>{error}</Alert></div>
-        <label><span className="label">Company</span><input name="company" className="field" maxLength={LIMITS.title} required autoFocus /></label>
-        <label><span className="label">Role</span><input name="role" className="field" maxLength={LIMITS.title} required /></label>
+        <label><span className="label">Company</span><input name="company" value={company} onChange={(e) => setCompany(e.target.value)} className="field" maxLength={LIMITS.title} required autoFocus /></label>
+        <label><span className="label">Role</span><input name="role" value={role} onChange={(e) => setRole(e.target.value)} className="field" maxLength={LIMITS.title} required /></label>
+        {twin && (
+          <p className="pop rounded-lg bg-chalk-100 px-3 py-2 text-sm text-chalk-800 sm:col-span-2" role="status">
+            You already have this role at {twin.company} ({twin.status}). <Link className="underline" href={`/applications/${twin.id}`}>Open it</Link>
+          </p>
+        )}
         <label><span className="label">Location</span><input name="location" className="field" maxLength={LIMITS.title} /></label>
         <label>
           <span className="label">Stage</span>
@@ -82,7 +92,7 @@ export default function Applications() {
 
   const move = async (id: string, status: Status) => {
     const found = data.applications.find((a) => a.id === id);
-    if (found && found.status !== status && (await run(() => api(`applications/${id}`, "PATCH", { status })))) {
+    if (found && found.status !== status && (await run(() => api(`applications/${id}`, "PATCH", { status, ...(status === "applied" && !found.appliedOn && { appliedOn: localDay() }) })))) {
       toast(`${found.company} moved to ${status}.`);
     }
   };
@@ -119,12 +129,12 @@ export default function Applications() {
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div role="group" aria-label="View" className="flex rounded border border-rule bg-card p-1">
+            <div role="group" aria-label="View" className="seg">
               {(["board", "list"] as const).map((v) => (
-                <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`btn btn-sm capitalize ${view === v ? "bg-ink text-paper" : ""}`}>{v}</button>
+                <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>
               ))}
             </div>
-            <input type="search" aria-label="Search applications" className="field min-w-0 max-w-xs flex-1" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Company, role, place or note" />
+            <input type="search" aria-label="Search applications" className="field min-w-0 max-w-xs flex-1 basis-48" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Company, role, place or note" />
             <select aria-label="Sort by" className="field w-auto" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
               <option value="recent">Newest first</option>
               <option value="score">Best match first</option>
@@ -145,10 +155,10 @@ export default function Applications() {
                     onDragOver={(e) => { e.preventDefault(); setOver(status); }}
                     onDragLeave={() => setOver("")}
                     onDrop={(e) => { e.preventDefault(); setOver(""); void move(e.dataTransfer.getData("text/plain"), status); }}
-                    className={`w-64 shrink-0 snap-start rounded-md border p-2 transition-colors xl:w-auto xl:min-w-0 xl:flex-1 ${over === status ? "border-ink bg-chalk-100" : "border-rule bg-[#ebe8de]"}`}
+                    className={`w-64 shrink-0 snap-start rounded-xl border p-2 transition-colors xl:w-auto xl:min-w-0 xl:flex-1 ${over === status ? "border-brand-600 bg-brand-50" : "border-rule bg-sunk"}`}
                   >
-                    <h2 className="flex items-center gap-2 px-1 py-1 text-base font-bold capitalize">
-                      <span className={`h-2.5 w-2.5 rounded-sm ${STATUS_BAR[status]}`} aria-hidden />
+                    <h2 className="flex items-center gap-2 px-1 py-1 text-lg capitalize">
+                      <span className={`h-2.5 w-2.5 rounded-full ${STATUS_BAR[status]}`} aria-hidden />
                       {status}
                       <span className="ml-auto font-sans text-xs text-muted">{column.length}</span>
                     </h2>

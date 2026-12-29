@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { PipelineScene } from "@/components/scenes";
 import { CountUp, Empty, PageTitle, ScoreRing, STATUS_STYLE, formatDay, Alert } from "@/components/ui";
+import { AddTask, TaskList } from "@/components/TaskList";
 import { useWorkspace } from "@/components/Workspace";
 import { analyze, atsChecks } from "@/lib/analyze";
 import { api } from "@/lib/api-client";
@@ -54,6 +55,7 @@ export default function Dashboard() {
   }, [applications]);
   const most = Math.max(1, ...weeks.map((w) => w.count));
   const due = notices(applications);
+  const openTasks = data.tasks.filter((t) => !t.done);
   const checks = primary ? atsChecks(primary.content) : [];
   const health = checks.length ? Math.round((checks.filter((c) => c.ok).length / checks.length) * 100) : 0;
   const empty = !resumes.length && !applications.length;
@@ -83,21 +85,21 @@ export default function Dashboard() {
             ))}
           </ul>
 
-          <section className="rounded-md bg-ink p-4 text-paper sm:p-5" aria-label="Pipeline">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-xl font-bold">Your pipeline</h2>
-              <Link href="/applications" className="text-sm font-semibold text-chalk-400 underline">Open the board</Link>
+          <section className="stage border border-rule bg-card shadow-sheet" aria-label="Pipeline">
+            <div className="flex items-baseline justify-between gap-3 px-5 py-3">
+              <h2 className="text-2xl">Your pipeline</h2>
+              <Link href="/applications" className="link text-sm">Open the board</Link>
             </div>
             {applications.length ? (
               <PipelineScene items={items} onOpen={(id) => router.push(`/applications/${id}`)} />
             ) : (
-              <p className="py-10 text-center text-sm text-ink-300">No applications yet. Save one from the Tailor page and it lands here.</p>
+              <p className="py-10 text-center text-sm text-muted">No applications yet. Save one from the Tailor page and it lands here.</p>
             )}
           </section>
 
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="card">
-              <h2 className="text-xl font-bold">Coming up</h2>
+              <h2 className="text-2xl">Coming up</h2>
               {!due.length && <p className="mt-3 text-sm text-muted">Nothing due. Add follow-up dates and interview times to your applications.</p>}
               <ul className="mt-2 divide-y divide-rule">
                 {due.slice(0, 5).map((n) => (
@@ -112,13 +114,22 @@ export default function Dashboard() {
             </section>
 
             <section className="card">
-              <h2 className="text-xl font-bold">Applications sent, last 8 weeks</h2>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-2xl">Next tasks</h2>
+                <Link href="/planner" className="link text-sm">Planner</Link>
+              </div>
+              {openTasks.length ? <div className="mt-1"><TaskList tasks={openTasks.slice(0, 4)} showJob /></div> : <p className="mt-3 text-sm text-muted">No open tasks.</p>}
+              <div className="mt-3"><AddTask /></div>
+            </section>
+
+            <section className="card">
+              <h2 className="text-2xl">Applications sent, last 8 weeks</h2>
               <ul className="mt-5 flex h-36 items-end gap-2" aria-label="Applications per week">
                 {weeks.map((w, i) => (
                   <li key={i} className="flex h-full flex-1 flex-col justify-end text-center">
                     <span className="text-xs font-semibold tabular-nums">{w.count || ""}</span>
                     <span
-                      className="grow-y mt-1 block rounded-t bg-brand-500"
+                      className="grow-y mt-1 block rounded-t-md bg-brand-600"
                       style={{ height: `${Math.max(2, (w.count / most) * 80)}%`, animationDelay: `${i * 50}ms` }}
                     />
                     <span className="sr-only">week ending {w.label}: {w.count}</span>
@@ -129,7 +140,7 @@ export default function Dashboard() {
             </section>
 
             <section className="card">
-              <h2 className="text-xl font-bold">Skills your jobs ask for</h2>
+              <h2 className="text-2xl">Skills your jobs ask for</h2>
               <p className="text-sm text-muted">{primary ? `Missing from "${primary.title}".` : "Add a resume to see your gaps."}</p>
               {primary && !gaps.list.length && (
                 <p className="mt-3 text-sm">{gaps.jobs ? "Your resume covers every listed skill." : "Save jobs with their descriptions to see this."}</p>
@@ -138,7 +149,7 @@ export default function Dashboard() {
                 {gaps.list.map(([skill, n]) => (
                   <li key={skill} className="grid grid-cols-[8rem_1fr_auto] items-center gap-3 text-sm">
                     <span className="truncate font-semibold">{skill}</span>
-                    <span className="h-2 overflow-hidden rounded bg-rule/60">
+                    <span className="h-2 overflow-hidden rounded bg-sunk">
                       <span className="grow-x block h-full bg-brick-600" style={{ width: `${(n / gaps.jobs) * 100}%` }} />
                     </span>
                     <span className="text-xs text-muted">{n} of {gaps.jobs}</span>
@@ -148,7 +159,7 @@ export default function Dashboard() {
             </section>
 
             <section className="card">
-              <h2 className="text-xl font-bold">Resume health</h2>
+              <h2 className="text-2xl">Resume health</h2>
               {primary ? (
                 <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row">
                   <ScoreRing score={health} size="h-28 w-28" />
@@ -164,11 +175,10 @@ export default function Dashboard() {
                 <p className="mt-3 text-sm text-muted">No resume yet.</p>
               )}
             </section>
-          </div>
 
           {!!applications.length && (
             <section className="card">
-              <h2 className="text-xl font-bold">Recently updated</h2>
+              <h2 className="text-2xl">Recently updated</h2>
               <ul className="mt-2 divide-y divide-rule">
                 {applications.slice(0, 5).map((a) => (
                   <li key={a.id}>
@@ -184,6 +194,8 @@ export default function Dashboard() {
               </ul>
             </section>
           )}
+          </div>
+
         </div>
       )}
     </>

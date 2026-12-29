@@ -88,6 +88,11 @@ export function tailorLocally({ resume, jobDescription, role, company }: TailorI
     return { ...s, lines: next };
   });
 
+  // A resume tailored before already has the line: replace it rather than stacking a second one.
+  for (const s of sections) {
+    if (s.kind === "summary") s.lines = s.lines.filter((l) => !l.startsWith("Relevant strengths"));
+  }
+
   if (matchedSkills.length) {
     const target = [role.trim() && `the ${role.trim()} role`, company.trim() && `at ${company.trim()}`]
       .filter(Boolean)

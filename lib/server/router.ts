@@ -96,7 +96,8 @@ export async function handle(request: Request, db?: Db | null): Promise<Response
       const text = await request.text();
       if (text.length > MAX_JSON) return json(413, { error: "Request too large." });
       try {
-        body = text ? JSON.parse(text) : {};
+        // Postgres cannot store the NUL character, so it is dropped here rather than failing later.
+        body = text ? JSON.parse(text, (_, v) => (typeof v === "string" ? v.replaceAll("\u0000", "") : v)) : {};
       } catch {
         return json(400, { error: "The request was not valid JSON." });
       }

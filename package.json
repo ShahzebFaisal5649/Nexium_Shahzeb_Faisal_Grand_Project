@@ -16,8 +16,8 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@fontsource/libre-caslon-text": "6.0.0",
-    "@fontsource/libre-franklin": "6.0.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "lucide-react": "^1.96.0",
     "mammoth": "^1.13.1",
     "next": "^15.5.31",

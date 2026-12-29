@@ -72,6 +72,12 @@ export function extractKeywords(job: string, exclude: string[], max = 12): strin
     .map(([w]) => w);
 }
 
+/** A run of at least eight digits that is not just a span of years such as "2022 - 2023". */
+export const hasPhone = (text: string) =>
+  (text.replace(/\b(19|20)\d\d\s*[-\u2013]\s*(19|20)\d\d\b/g, " ").match(/\+?\(?\d[\d ()-]{6,}\d/g) ?? []).some(
+    (m) => m.replace(/\D/g, "").length >= 8,
+  );
+
 export function atsChecks(resume: string): Check[] {
   const { sections } = parseResume(resume);
   const has = (kind: string) => sections.some((s) => s.kind === kind && s.lines.some((l) => l.trim()));
@@ -79,7 +85,7 @@ export function atsChecks(resume: string): Check[] {
   const bullets = resume.split("\n").filter(isBullet);
   return [
     { label: "Email address", ok: /[\w.+-]+@[\w-]+\.[\w.]+/.test(resume), tip: "Add an email address near your name." },
-    { label: "Phone number", ok: /(\+?\d[\d ()-]{7,}\d)/.test(resume), tip: "Add a phone number." },
+    { label: "Phone number", ok: hasPhone(resume), tip: "Add a phone number." },
     { label: "Experience section", ok: has("experience"), tip: "Add a heading called Experience." },
     { label: "Skills section", ok: has("skills"), tip: "Add a heading called Skills." },
     { label: "Education section", ok: has("education"), tip: "Add a heading called Education." },

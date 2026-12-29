@@ -19,10 +19,10 @@ export default function SharedResume({ params }: { params: Promise<{ token: stri
 
   return (
     <main className="min-h-screen">
-      <header className="flex flex-wrap items-center justify-between gap-3 bg-ink px-5 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-card px-5 py-3">
         <Logo />
         {resume && (
-          <button type="button" className="btn-accent btn-sm" onClick={() => downloadPdf(resume.content, resume.title, resume.template)}>
+          <button type="button" className="btn-primary btn-sm" onClick={() => downloadPdf(resume.content, resume.title, resume.template)}>
             Download PDF
           </button>
         )}

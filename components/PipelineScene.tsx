@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { STATUSES, type Status } from "@/lib/types";
-import { createStage, ease, painted } from "./three";
+import { createStage, desk, ease, material, mesh, painted, rounded } from "./three";
 
 export interface PipelineItem {
   id: string;
@@ -11,7 +11,7 @@ export interface PipelineItem {
   status: Status;
 }
 
-const COLOR: Record<Status, number> = { saved: 0x8d968f, applied: 0x2f7a5b, interview: 0xe3a02a, offer: 0x46b384, rejected: 0xa93a26 };
+const COLOR: Record<Status, number> = { saved: 0x8b909c, applied: 0x2a46aa, interview: 0xe0a02b, offer: 0x2e8b5c, rejected: 0xb03c28 };
 const GAP = 1.75;
 const PER_STACK = 8;
 
@@ -27,15 +27,15 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
     const el = host.current!;
     let cancelled = false;
     let cleanup = () => {};
-    void document.fonts.load('600 40px "Libre Franklin"').finally(() => {
+    void document.fonts.load('600 40px "Instrument Sans Variable"').finally(() => {
       if (cancelled) return;
       const stage = createStage(el, ({ scene, camera, renderer, still, request }) => {
         const world = new THREE.Group();
         scene.add(world);
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.ShadowMaterial({ opacity: 0.22 }));
-        floor.rotation.x = -Math.PI / 2;
-        floor.receiveShadow = true;
-        world.add(floor);
+        world.add(desk(30, 20));
+        // Powder-coated steel trays with a low front lip and a brass label holder.
+        const steel = material(0x8a909e, 0.4, 0.55);
+        const brass = material(0xc2a15a, 0.32, 0.85);
 
         const columns: THREE.Group[] = [];
         const cards: { mesh: THREE.Mesh; item: PipelineItem; y: number; order: number }[] = [];
@@ -44,50 +44,61 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
           world.add(group);
           columns.push(group);
           const mine = items.filter((i) => i.status === status);
-          const tray = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 1.25), new THREE.MeshStandardMaterial({ color: 0x3a4842, roughness: 0.6 }));
-          tray.position.set(0, 0.04, 0);
-          tray.receiveShadow = true;
-          group.add(tray);
-          const label = new THREE.Mesh(
-            new THREE.PlaneGeometry(1.7, 0.48),
-            new THREE.MeshBasicMaterial({
-              transparent: true,
-              toneMapped: false,
+          for (const [w, h, d, x, y, z] of [
+            [1.55, 0.07, 1.25, 0, 0.04, 0],
+            [0.06, 0.42, 1.25, -0.755, 0.21, 0],
+            [0.06, 0.42, 1.25, 0.755, 0.21, 0],
+            [1.55, 0.42, 0.06, 0, 0.21, -0.6],
+            [1.55, 0.14, 0.06, 0, 0.09, 0.6],
+          ] as const) {
+            const wall = mesh(rounded(w, h, d, 0.025), steel);
+            wall.position.set(x, y, z);
+            group.add(wall);
+          }
+          const holder = mesh(rounded(1.3, 0.05, 0.42, 0.015), brass);
+          holder.position.set(0, 0.03, 0.9);
+          const label = mesh(
+            new THREE.PlaneGeometry(1.2, 0.34),
+            new THREE.MeshStandardMaterial({
+              roughness: 0.9,
               map: painted(424, 120, (c) => {
+                c.fillStyle = "#fbfaf5";
+                c.fillRect(0, 0, 424, 120);
                 c.textAlign = "center";
-                c.fillStyle = "#f3f1ea";
-                c.font = '600 54px "Libre Franklin", Arial, sans-serif';
-                c.fillText(`${status[0]!.toUpperCase()}${status.slice(1)}  ${mine.length}`, 212, 72);
+                c.fillStyle = "#181a20";
+                c.font = '600 56px "Instrument Sans Variable", Arial, sans-serif';
+                c.fillText(`${status[0]!.toUpperCase()}${status.slice(1)}  ${mine.length}`, 212, 80);
               }),
             }),
           );
-          label.position.set(0, 0.05, 0.98);
-          label.rotation.x = -0.75;
-          group.add(label);
+          label.rotation.x = -Math.PI / 2;
+          label.position.set(0, 0.057, 0.9);
+          group.add(holder, label);
 
           mine.slice(0, PER_STACK).forEach((item, level) => {
             const face = new THREE.MeshStandardMaterial({
-              roughness: 0.8,
+              roughness: 0.9,
               map: painted(360, 264, (c) => {
-                c.fillStyle = "#fffefa";
+                c.fillStyle = "#fbfaf5";
                 c.fillRect(0, 0, 360, 264);
-                c.fillStyle = "#141c19";
-                c.font = '700 40px "Libre Franklin", Arial, sans-serif';
-                c.fillText(item.company.slice(0, 16), 22, 190, 320);
-                c.fillStyle = "#59645e";
-                c.font = '30px "Libre Franklin", Arial, sans-serif';
-                c.fillText(item.role.slice(0, 22), 22, 232, 320);
+                c.fillStyle = `#${COLOR[status].toString(16).padStart(6, "0")}`;
+                c.fillRect(0, 0, 360, 34);
+                c.fillStyle = "#181a20";
+                c.font = '700 40px "Instrument Sans Variable", Arial, sans-serif';
+                c.fillText(item.company.slice(0, 16), 22, 176, 320);
+                c.fillStyle = "#565b66";
+                c.font = '30px "Instrument Sans Variable", Arial, sans-serif';
+                c.fillText(item.role.slice(0, 22), 22, 224, 320);
               }),
             });
-            const edge = new THREE.MeshStandardMaterial({ color: COLOR[status], roughness: 0.55 });
-            const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.13, 0.95), [edge, edge, face, edge, edge, edge]);
-            const y = 0.16 + level * 0.19;
-            mesh.position.set(0, y, 0);
-            mesh.rotation.y = ((level % 3) - 1) * 0.07;
-            mesh.castShadow = mesh.receiveShadow = true;
-            mesh.userData.item = item;
-            group.add(mesh);
-            cards.push({ mesh, item, y, order: column + level * 1.6 });
+            const edge = material(COLOR[status], 0.6);
+            const card = mesh(new THREE.BoxGeometry(1.32, 0.09, 0.98), [edge, edge, face, edge, edge, edge]);
+            const y = 0.12 + level * 0.125;
+            card.position.set(((level % 2) - 0.5) * 0.035, y, 0);
+            card.rotation.y = ((level % 3) - 1) * 0.055;
+            card.userData.item = item;
+            group.add(card);
+            cards.push({ mesh: card, item, y, order: column + level * 1.6 });
           });
         });
 
@@ -128,7 +139,7 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
             let moving = false;
             for (const card of cards) {
               const k = ease((t - card.order * 0.09) / 0.7);
-              const lift = card.mesh === over ? 0.22 : 0;
+              const lift = card.mesh === over ? 0.34 : 0;
               const goal = card.y + (1 - k) * 3.5 + lift;
               card.mesh.position.y += (goal - card.mesh.position.y) * (still ? 1 : 0.35);
               card.mesh.visible = k > 0;
@@ -139,7 +150,7 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
             const angle = swing + (1 - settle) * -0.5;
             const flat = Math.cos(0.7) * distance;
             camera.position.set(Math.sin(angle) * flat, Math.sin(0.7) * distance, Math.cos(angle) * flat);
-            camera.lookAt(0, 0.25, 0.15);
+            camera.lookAt(0, 0.1, 0.25);
             return moving || t < 1.6 || Math.abs(target - swing) > 0.001;
           },
           resize() {
@@ -150,7 +161,7 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
               const row = narrow && i > 2 ? 1 : 0;
               group.position.set((narrow ? (row ? i - 3.5 : i - 1) : i - 2) * GAP, 0, narrow ? (row ? 1.25 : -1.15) : 0);
             });
-            distance = Math.max(narrow ? 8 : 5.6, (narrow ? 6 : 9.6) / 2 / (half * camera.aspect));
+            distance = Math.max(narrow ? 9 : 7.4, (narrow ? 6.6 : 11) / 2 / (half * camera.aspect));
           },
           dispose() {
             el.removeEventListener("pointermove", move);
@@ -170,15 +181,15 @@ export default function PipelineScene({ items, onOpen }: { items: PipelineItem[]
   return (
     <figure className="min-w-0">
       {failed ? (
-        <ul className="grid grid-cols-2 gap-2 text-sm text-paper sm:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-2 p-4 text-sm sm:grid-cols-5">
           {STATUSES.map((s) => (
-            <li key={s} className="rounded border border-ink-700 p-3 capitalize">{s}: {items.filter((i) => i.status === s).length}</li>
+            <li key={s} className="rounded-lg border border-rule bg-card p-3 capitalize">{s}: {items.filter((i) => i.status === s).length}</li>
           ))}
         </ul>
       ) : (
         <div ref={host} className="h-[300px] w-full sm:h-[340px]" aria-hidden />
       )}
-      <figcaption className="min-h-5 text-center text-sm text-ink-300">
+      <figcaption className="min-h-9 border-t border-rule bg-card px-3 py-2 text-center text-sm text-muted">
         {hover ? `${hover.role} at ${hover.company}, ${hover.status}` : onOpen ? "Point at a card to read it, select it to open." : "Point at a card to read it."}
       </figcaption>
     </figure>

@@ -68,5 +68,15 @@ export function exampleData(now = new Date()) {
       interviewAt: status === "interview" ? `${day(3)}T15:00:00.000Z` : null,
     })),
     letters: [],
+    tasks: [
+      { title: "Prepare two examples about API performance", dueOn: day(2), applicationId: "a0" },
+      { title: "Send a thank-you note after the call", dueOn: day(4), applicationId: "a0" },
+      { title: "Read the job advert again and tailor the resume", dueOn: day(1), applicationId: "a3" },
+    ],
+    bullets: [
+      { text: "Moved deployments to AWS with a CI/CD pipeline, taking releases from weekly to daily.", tag: "Delivery" },
+      { text: "Added GraphQL queries for the reporting screens, cutting page requests from 9 to 2.", tag: "API" },
+      { text: "Containerised three services with Docker so a new starter could run the product with one command.", tag: "Tooling" },
+    ],
   };
 }

@@ -7,6 +7,7 @@ import { Alert, Empty, Modal, PageTitle, formatDay, useFeedback } from "@/compon
 import { useWorkspace } from "@/components/Workspace";
 import { atsChecks } from "@/lib/analyze";
 import { api, errorText } from "@/lib/api-client";
+import { coach, resumeBullets } from "@/lib/coach";
 import { downloadPdf, downloadText, fileName } from "@/lib/download";
 import { findSkills } from "@/lib/skills";
 import { LIMITS, TEMPLATES, type Resume, type ResumeVersion, type Template } from "@/lib/types";
@@ -23,6 +24,8 @@ function Editor({ resume }: { resume: Resume }) {
   const dirty = title !== resume.title || content !== resume.content || template !== resume.template;
   const checks = atsChecks(content);
   const skills = findSkills(content);
+  const lines = resumeBullets(content);
+  const weak = lines.map((line) => ({ line, advice: coach(line) })).filter((l) => l.advice.strength !== "strong");
   const share = resume.shareToken ? `${window.location.origin}/r/${resume.shareToken}` : "";
 
   useEffect(() => {
@@ -68,9 +71,9 @@ function Editor({ resume }: { resume: Resume }) {
       </PageTitle>
       <Alert>{error}</Alert>
 
-      <div className="mb-4 flex rounded border border-rule bg-card p-1 xl:hidden" role="group" aria-label="View">
+      <div className="seg mb-4 w-full xl:hidden [&>button]:flex-1" role="group" aria-label="View">
         {(["write", "preview"] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`btn btn-sm flex-1 capitalize ${view === v ? "bg-ink text-paper" : ""}`}>{v}</button>
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>
         ))}
       </div>
 
@@ -93,12 +96,12 @@ function Editor({ resume }: { resume: Resume }) {
           </section>
 
           <section className="card">
-            <h2 className="text-xl font-bold">Screening checks</h2>
+            <h2 className="text-2xl">Screening checks</h2>
             <ul className="mt-3 grid gap-1.5 text-sm">
               {checks.map((c) => (
                 <li key={c.label} className="flex items-start gap-2">
                   {c.ok
-                    ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" aria-label="Passed" />
+                    ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-good-500" aria-label="Passed" />
                     : <X className="mt-0.5 h-4 w-4 shrink-0 text-brick-600" aria-label="Failed" />}
                   <span>{c.label}{!c.ok && <span className="text-muted">: {c.tip}</span>}</span>
                 </li>
@@ -112,7 +115,28 @@ function Editor({ resume }: { resume: Resume }) {
           </section>
 
           <section className="card">
-            <h2 className="text-xl font-bold">Share a read-only link</h2>
+            <h2 className="text-2xl">Line coach</h2>
+            {!lines.length && <p className="mt-2 text-sm text-muted">Start lines under Experience or Projects with a hyphen and each one is checked here.</p>}
+            {!!lines.length && !weak.length && <p className="mt-2 text-sm text-good-700">All {lines.length} lines open clearly, carry a figure and read easily.</p>}
+            {!!weak.length && <p className="mt-1 text-sm text-muted">{lines.length - weak.length} of {lines.length} lines are strong. The others could say more.</p>}
+            <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto">
+              {weak.map(({ line, advice }, i) => (
+                <li key={i} className={`rounded-lg border-l-4 bg-sunk p-3 text-sm ${advice.strength === "weak" ? "border-brick-600" : "border-chalk-500"}`}>
+                  <p className="font-semibold">{line}</p>
+                  <p className="text-xs text-muted">{advice.tips.join(" ")}</p>
+                </li>
+              ))}
+            </ul>
+            {!!lines.length && (
+              <button type="button" className="btn-ghost btn-sm mt-3" onClick={async () => {
+                const result = await run(() => api<{ added: number }>("bullets", "POST", { items: lines.filter((l) => l.length <= LIMITS.bullet).slice(0, 100).map((text) => ({ text, tag: "From resume" })) }));
+                if (result) toast(`Added ${result.added} to your achievements.`, "/bank");
+              }}>Save these lines to Achievements</button>
+            )}
+          </section>
+
+          <section className="card">
+            <h2 className="text-2xl">Share a read-only link</h2>
             <p className="mt-1 text-sm text-muted">Anyone with the link can read this resume, including the contact details on it. Turning it off ends the link.</p>
             {share && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -129,9 +153,11 @@ function Editor({ resume }: { resume: Resume }) {
         <div className={`min-w-0 ${view === "preview" ? "" : "hidden xl:block"}`}>
           <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="PDF layout">
             <span className="eyebrow mr-1">Layout</span>
-            {TEMPLATES.map((t) => (
-              <button key={t} type="button" aria-pressed={template === t} onClick={() => setTemplate(t)} className={`btn btn-sm border capitalize ${template === t ? "border-ink bg-ink text-paper" : "border-rule bg-card"}`}>{t}</button>
-            ))}
+            <span className="seg">
+              {TEMPLATES.map((t) => (
+                <button key={t} type="button" aria-pressed={template === t} onClick={() => setTemplate(t)}>{t}</button>
+              ))}
+            </span>
           </div>
           <ResumePaper content={content} template={template} />
         </div>

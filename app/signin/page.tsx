@@ -2,7 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
+import { DeskScene } from "@/components/scenes";
 import { api, errorText } from "@/lib/api-client";
+import { EXAMPLE_JOB, EXAMPLE_RESUME } from "@/lib/example";
 
 type Mode = "signin" | "signup" | "recover";
 
@@ -15,7 +17,7 @@ const TEXT: Record<Mode, { title: string; button: string }> = {
 /** Only paths inside the app may be followed after sign-in. */
 const destination = () => {
   const next = new URLSearchParams(window.location.search).get("next") ?? "";
-  return /^\/(dashboard|resumes|tailor|letters|applications|settings)([/?]|$)/.test(next) ? next : "/dashboard";
+  return /^\/(dashboard|resumes|tailor|letters|applications|settings|planner|insights|bank)([/?]|$)/.test(next) ? next : "/dashboard";
 };
 
 export default function SignIn() {
@@ -23,6 +25,9 @@ export default function SignIn() {
   const [mode, setMode] = useState<Mode>("signin");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The 3D desk is only loaded where there is room to show it.
+  const [wide, setWide] = useState(false);
+  useEffect(() => setWide(window.matchMedia("(min-width: 1024px)").matches), []);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("new")) setMode("signup");
@@ -49,28 +54,19 @@ export default function SignIn() {
   };
 
   return (
-    <main className="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="flex flex-col justify-between gap-8 bg-ink p-6 text-paper lg:p-12">
+    <main className="min-h-screen lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+      <aside className="relative flex flex-col gap-4 border-b border-rule bg-sunk p-6 lg:border-b-0 lg:border-r lg:p-10">
         <Logo />
-        <div className="hidden lg:block">
-          <p className="max-w-md font-display text-4xl leading-tight">One resume is the cloth. Each job gets its own cut.</p>
-          <svg viewBox="0 0 420 220" className="stitch mt-10 w-full max-w-md" aria-hidden>
-            <g fill="#fffefa">
-              <path d="M20 20h130v180H20z" transform="rotate(-4 85 110)" />
-              <path d="M270 20h130v180H270z" transform="rotate(4 335 110)" />
-            </g>
-            <g stroke="#c9c5b7" strokeWidth="5">
-              <path d="M38 60h90M38 84h70M38 108h94M38 132h60M292 58h88M292 82h66M292 106h94M292 130h74" />
-            </g>
-            <path d="M128 60C200 20 220 110 292 82M132 108c60 40 100-60 160-2M98 132c80 80 130-30 194-2" fill="none" stroke="#e3a02a" strokeWidth="3" />
-          </svg>
+        <p className="hidden max-w-md font-display text-4xl leading-tight lg:block">One resume is the cloth. Each job gets its own cut.</p>
+        <div className="stage hidden flex-1 border border-rule bg-[#a97b4f] shadow-lift lg:block">
+          {wide && <DeskScene resume={EXAMPLE_RESUME} job={EXAMPLE_JOB} className="h-full min-h-[360px]" />}
         </div>
-        <p className="hidden text-sm text-ink-300 lg:block">Your resumes are visible to you only, unless you turn on a share link.</p>
+        <p className="hidden text-sm text-muted lg:block">Your resumes are visible to you only, unless you turn on a share link.</p>
       </aside>
 
       <div className="flex items-start justify-center p-6 lg:items-center">
         <form onSubmit={submit} className="pop w-full max-w-sm space-y-4" key={mode}>
-          <h1 className="text-3xl font-bold">{TEXT[mode].title}</h1>
+          <h1 className="text-4xl">{TEXT[mode].title}</h1>
           {mode === "signup" && (
             <label className="block">
               <span className="label">Your name</span>
@@ -96,7 +92,7 @@ export default function SignIn() {
             />
             {mode !== "signin" && <span className="mt-1 block text-xs text-muted">At least 8 characters.</span>}
           </label>
-          {error && <p role="alert" className="rounded bg-brick-100 px-3 py-2 text-sm text-brick-800">{error}</p>}
+          {error && <p role="alert" className="rounded-lg bg-brick-100 px-3 py-2 text-sm text-brick-800">{error}</p>}
           <button className="btn-primary w-full" disabled={busy}>{busy ? "One moment..." : TEXT[mode].button}</button>
           <div className="flex flex-wrap justify-between gap-2 text-sm">
             {mode !== "signin" && <button type="button" className="link" onClick={() => switchTo("signin")}>I have an account</button>}

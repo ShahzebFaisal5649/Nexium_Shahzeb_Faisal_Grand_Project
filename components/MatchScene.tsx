@@ -2,25 +2,25 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { findSkills, mentions } from "@/lib/skills";
-import { createStage, ease, painted } from "./three";
+import { createStage, ease, material, mesh, painted, pin, rounded, sheet } from "./three";
 
 const SHEET_W = 2.6;
 const SHEET_H = 3.6;
 const TEX_W = 520;
 const TEX_H = 720;
-const COLORS = { have: 0x39a377, missing: 0xd4553b, active: 0xefb443 };
+const COLORS = { have: 0x2e8b5c, missing: 0xb03c28, active: 0xe0a02b };
 
 /** Draws a document and records where each skill is first mentioned (0 top, 1 bottom). */
 function page(heading: string, text: string, skills: string[], missing: string[]) {
   const at = new Map<string, number>();
   const texture = painted(TEX_W, TEX_H, (c) => {
-    c.fillStyle = "#fffefa";
+    c.fillStyle = "#fdfdfb";
     c.fillRect(0, 0, TEX_W, TEX_H);
-    c.fillStyle = "#141c19";
-    c.font = 'bold 32px "Libre Caslon Text", Georgia, serif';
+    c.fillStyle = "#181a20";
+    c.font = '600 36px "Newsreader Variable", Georgia, serif';
     c.fillText(heading, 32, 54);
     c.fillRect(32, 70, TEX_W - 64, 3);
-    c.font = '17px "Libre Franklin", Arial, sans-serif';
+    c.font = '17px "Instrument Sans Variable", Arial, sans-serif';
     const lines: string[] = [];
     for (const paragraph of text.split("\n")) {
       let line = "";
@@ -38,10 +38,10 @@ function page(heading: string, text: string, skills: string[], missing: string[]
       const found = skills.filter((s) => mentions(line, s));
       for (const skill of found) if (!at.has(skill)) at.set(skill, y - 6);
       if (found.length) {
-        c.fillStyle = found.every((s) => missing.includes(s)) ? "#f6dfd9" : "#d3e4d9";
+        c.fillStyle = found.every((s) => missing.includes(s)) ? "#f8e0da" : "#dbeee2";
         c.fillRect(26, y - 17, TEX_W - 52, 23);
       }
-      c.fillStyle = "#3b463f";
+      c.fillStyle = "#3a3f4a";
       c.fillText(line, 32, y);
     });
   });
@@ -51,7 +51,7 @@ function page(heading: string, text: string, skills: string[], missing: string[]
 }
 
 /** Your resume and the job advert side by side, with a thread for every skill they share. */
-export default function MatchScene({ resume, job, dark = false }: { resume: string; job: string; dark?: boolean }) {
+export default function MatchScene({ resume, job }: { resume: string; job: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -68,7 +68,7 @@ export default function MatchScene({ resume, job, dark = false }: { resume: stri
     let stage: ReturnType<typeof createStage> = null;
     let cleanup = () => {};
 
-    void document.fonts.load('17px "Libre Franklin"').finally(() => {
+    void document.fonts.load('17px "Instrument Sans Variable"').finally(() => {
       if (cancelled) return;
       stage = createStage(el, ({ scene, camera, still, request }) => {
         const wanted = findSkills(job);
@@ -77,15 +77,35 @@ export default function MatchScene({ resume, job, dark = false }: { resume: stri
         scene.add(world);
         const left = page("Your resume", resume, wanted, []);
         const right = page("The job", job, wanted, absent);
-        const side = new THREE.MeshStandardMaterial({ color: 0xd9d5c6, roughness: 0.9 });
+        // A linen pin board behind the two pages.
+        const linen = painted(512, 384, (c) => {
+          c.fillStyle = "#b9ab93";
+          c.fillRect(0, 0, 512, 384);
+          for (let i = 0; i < 512; i += 3) {
+            c.fillStyle = i % 2 ? "rgba(255,248,232,.13)" : "rgba(80,64,40,.12)";
+            c.fillRect(i, 0, 1, 384);
+            c.fillRect(0, i, 512, 1);
+          }
+        });
+        const board = mesh(new THREE.PlaneGeometry(8, 4.7), new THREE.MeshStandardMaterial({ map: linen, roughness: 1 }));
+        board.position.z = -0.45;
+        world.add(board);
+        const oak = material(0x8a6440, 0.55);
+        for (const [w, h, x, y] of [[8.3, 0.18, 0, 2.43], [8.3, 0.18, 0, -2.43], [0.18, 5.04, -4.07, 0], [0.18, 5.04, 4.07, 0]] as const) {
+          const rail = mesh(rounded(w, h, 0.24, 0.05), oak);
+          rail.position.set(x, y, -0.38);
+          world.add(rail);
+        }
         const sheets = [left, right].map(({ texture }, i) => {
-          const face = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
-          const mesh = new THREE.Mesh(new THREE.BoxGeometry(SHEET_W, SHEET_H, 0.09), [side, side, side, side, face, side]);
-          mesh.position.x = i ? 2.05 : -2.05;
-          mesh.rotation.y = i ? -0.28 : 0.28;
-          mesh.castShadow = true;
-          world.add(mesh);
-          return mesh;
+          const paper = sheet(SHEET_W, SHEET_H, texture, 0.1);
+          paper.position.x = i ? 2.05 : -2.05;
+          paper.rotation.y = i ? -0.2 : 0.2;
+          const tack = pin(i ? 0xb03c28 : 0x2a46aa);
+          tack.rotation.x = Math.PI / 2;
+          tack.position.set(0, SHEET_H / 2 - 0.14, 0.01);
+          paper.add(tack);
+          world.add(paper);
+          return paper;
         });
         world.updateMatrixWorld(true);
         const anchor = (i: number, v: number) =>
@@ -97,15 +117,16 @@ export default function MatchScene({ resume, job, dark = false }: { resume: stri
           // A missing skill leaves the job advert and ends in mid air.
           const from = found === undefined ? new THREE.Vector3(-0.2, to.y, to.z + 0.45) : anchor(0, found);
           const middle = from.clone().lerp(to, 0.5);
-          middle.z += 0.7;
-          const material = new THREE.MeshStandardMaterial({ color: found === undefined ? COLORS.missing : COLORS.have, roughness: 0.45 });
-          const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 40, 0.022, 8, false), material);
-          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), material);
+          middle.z += 0.75;
+          // Cotton thread hangs a little under its own weight.
+          middle.y -= 0.22;
+          const cotton = material(found === undefined ? COLORS.missing : COLORS.have, 0.75);
+          const thread = mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, middle, to), 40, 0.02, 8, false), cotton);
+          const knob = mesh(new THREE.SphereGeometry(0.065, 16, 12), material(found === undefined ? COLORS.missing : COLORS.have, 0.3));
           knob.position.copy(found === undefined ? from : to);
-          mesh.castShadow = knob.castShadow = true;
-          mesh.userData.skill = knob.userData.skill = skill;
-          world.add(mesh, knob);
-          return { skill, mesh, knob, have: found !== undefined };
+          thread.userData.skill = knob.userData.skill = skill;
+          world.add(thread, knob);
+          return { skill, mesh: thread, knob, have: found !== undefined };
         });
 
         let began = 0;
@@ -116,9 +137,12 @@ export default function MatchScene({ resume, job, dark = false }: { resume: stri
         highlight.current = (skill) => {
           for (const t of threads) {
             const on = t.skill === skill;
-            t.mesh.material.color.setHex(on ? COLORS.active : t.have ? COLORS.have : COLORS.missing);
-            t.mesh.material.transparent = !!skill && !on;
-            t.mesh.material.opacity = skill && !on ? 0.14 : 1;
+            for (const part of [t.mesh, t.knob]) {
+              const m = part.material as THREE.MeshStandardMaterial;
+              m.color.setHex(on ? COLORS.active : t.have ? COLORS.have : COLORS.missing);
+              m.transparent = !!skill && !on;
+              m.opacity = skill && !on ? 0.16 : 1;
+            }
           }
           request();
         };
@@ -146,7 +170,7 @@ export default function MatchScene({ resume, job, dark = false }: { resume: stri
             // The sheets swing into place, then each thread is stitched across.
             const settle = ease(t / 1.2);
             sheets.forEach((s, i) => {
-              s.rotation.y = (i ? -1 : 1) * (0.28 + (1 - settle) * 0.9);
+              s.rotation.y = (i ? -1 : 1) * (0.2 + (1 - settle) * 0.9);
             });
             camera.position.set(0, (1 - settle) * 1.4, distance * (1 + (1 - settle) * 0.25));
             camera.lookAt(0, 0, 0);
@@ -162,7 +186,7 @@ export default function MatchScene({ resume, job, dark = false }: { resume: stri
           },
           resize() {
             const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-            distance = Math.max((SHEET_H + 0.35) / 2 / half, 7 / 2 / (half * camera.aspect));
+            distance = Math.max(5.1 / 2 / half, 8.4 / 2 / (half * camera.aspect));
           },
           dispose() {
             el.removeEventListener("pointermove", move);
@@ -185,7 +209,7 @@ export default function MatchScene({ resume, job, dark = false }: { resume: stri
     <figure className="min-w-0">
       {!failed && <div ref={host} className="h-[250px] w-full min-w-0 sm:h-[420px]" aria-hidden />}
       <figcaption>
-        <p className={`text-sm ${dark ? "text-ink-300" : "text-muted"}`}>
+        <p className="text-sm text-muted">
           {skills.length
             ? `${have.length} of ${skills.length} skills in the advert are on the resume. A thread joins each shared skill; a red one has nothing to join.`
             : "No skills from the built-in list were found in this advert."}
@@ -206,8 +230,8 @@ export default function MatchScene({ resume, job, dark = false }: { resume: stri
                     on
                       ? "border-chalk-500 bg-chalk-400 text-ink"
                       : owned
-                        ? dark ? "border-brand-500 text-brand-100" : "border-brand-600 bg-card text-brand-700"
-                        : dark ? "border-brick-600 text-brick-100" : "border-brick-600 bg-card text-brick-800"
+                        ? "border-good-500/50 bg-good-100 text-good-700"
+                        : "border-brick-600/40 bg-brick-100 text-brick-800"
                   }`}
                 >
                   {skill}

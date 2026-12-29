@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HeroDemo, LandingBoard, ScoreChecker } from "@/components/landing";
+import { HeroDesk, LandingBoard, LandingThreads, ScoreChecker } from "@/components/landing";
 import { Logo } from "@/components/Logo";
 import { Reveal } from "@/components/reveal";
 import { ReorderScene } from "@/components/scenes";
@@ -12,11 +12,14 @@ const STEPS = [
 ] as const;
 
 const TOOLS = [
-  ["Resume library", "Keep a base resume and a tailored version for each job, with earlier drafts you can restore. Three PDF layouts."],
+  ["Resume library", "A base resume and a tailored version for each job, earlier drafts you can restore and three PDF layouts."],
+  ["Line coach", "Each bullet is checked for a clear opening, a real number and a readable length, with what to change."],
+  ["Achievement bank", "Keep your best lines in one place. The ones that answer an advert are offered while you tailor."],
   ["Cover letters", "A first draft in three tones, built from your own bullet points and saved next to the application."],
   ["Application board", "Drag jobs from saved to offer. Follow-up dates and interviews surface as reminders inside the app."],
-  ["Interview preparation", "Likely questions from the advert, marked by whether your resume backs them up, with room for your answers."],
-  ["Skill gaps", "See which skills your saved jobs keep asking for that your resume does not show yet."],
+  ["Planner", "Tasks, interviews and follow-ups on one calendar, with a file you can add to your own calendar app."],
+  ["Interview preparation", "Likely questions from the advert, marked by whether your resume backs them up, with room for answers."],
+  ["Insights", "How far your applications get, how long replies take, a weekly goal and which saved job fits best."],
   ["Your data", "Export everything as JSON or CSV, or delete your account and all of it in one step."],
 ] as const;
 
@@ -30,61 +33,73 @@ const QUESTIONS = [
 export default function Home() {
   return (
     <>
-      <div className="bg-ink text-paper">
-        <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-5">
-          <Logo />
-          <nav className="flex items-center gap-1 sm:gap-5" aria-label="Site">
-            <a href="#how" className="hidden text-sm text-ink-300 hover:text-paper md:block">How it works</a>
-            <a href="#check" className="hidden text-sm text-ink-300 hover:text-paper md:block">Check a score</a>
-            <Link href="/signin" className="btn btn-sm whitespace-nowrap text-paper hover:bg-ink-700">Sign in</Link>
-            <Link href="/signin?new=1" className="btn-accent btn-sm whitespace-nowrap"><span>Create<span className="hidden sm:inline"> account</span></span></Link>
-          </nav>
-        </header>
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-5">
+        <Logo />
+        <nav className="flex items-center gap-1 sm:gap-6" aria-label="Site">
+          <a href="#how" className="hidden text-sm font-semibold text-muted hover:text-ink md:block">How it works</a>
+          <a href="#check" className="hidden text-sm font-semibold text-muted hover:text-ink md:block">Check a score</a>
+          <a href="#tools" className="hidden text-sm font-semibold text-muted hover:text-ink md:block">Features</a>
+          <Link href="/signin" className="btn btn-sm whitespace-nowrap hover:bg-sunk">Sign in</Link>
+          <Link href="/signin?new=1" className="btn-accent btn-sm whitespace-nowrap"><span>Create<span className="hidden sm:inline"> account</span></span></Link>
+        </nav>
+      </header>
 
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pb-24 lg:pt-14">
-          <div className="rise">
-            <h1 className="text-5xl leading-[1.04] sm:text-6xl">
-              Cut your resume to <em className="relative inline-block font-normal">
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-8">
+          <div className="stagger">
+            <h1 className="text-5xl leading-[1.02] sm:text-[4.1rem]">
+              Cut your resume to <em className="relative inline-block">
                 fit the job.
                 <svg viewBox="0 0 300 20" preserveAspectRatio="none" className="stitch absolute -bottom-2 left-0 h-3 w-full" aria-hidden>
-                  <path d="M2 14C60 2 130 20 190 9s80-6 108 0" fill="none" stroke="#e3a02a" strokeWidth="3" />
+                  <path d="M2 14C60 2 130 20 190 9s80-6 108 0" fill="none" stroke="#2a46aa" strokeWidth="3" />
                 </svg>
               </em>
             </h1>
-            <p className="mt-7 max-w-md text-lg text-ink-300">
+            <p className="mt-7 max-w-md text-lg text-muted">
               Match it against the advert, bring the right experience to the top, and keep track of every application. Nothing is made up on your behalf.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/signin?new=1" className="btn-accent px-6 py-3 text-base">Create a free account</Link>
-              <a href="#check" className="btn border border-ink-700 px-6 py-3 text-base text-paper hover:border-paper">Score a resume now</a>
+              <Link href="/signin?new=1" className="btn-primary px-6 py-3 text-base">Create a free account</Link>
+              <a href="#check" className="btn-ghost px-6 py-3 text-base">Score a resume now</a>
             </div>
           </div>
-          <HeroDemo />
+          <HeroDesk />
         </section>
-      </div>
 
-      <main>
-        <section id="how" className="mx-auto max-w-6xl px-5 py-20">
-          <Reveal><h2 className="max-w-xl text-3xl sm:text-4xl">From one resume to the right one for each job</h2></Reveal>
-          <ol className="mt-10 grid gap-x-10 md:grid-cols-2">
-            {STEPS.map(([title, text], i) => (
-              <li key={title}>
-                <Reveal delay={(i % 2) * 90} className="flex gap-5 border-t border-ink py-6">
-                  <span className="font-display text-4xl italic text-chalk-800" aria-hidden>{i + 1}</span>
-                  <div>
-                    <h3 className="text-xl font-bold">{title}</h3>
-                    <p className="mt-1 text-muted">{text}</p>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
+        <section id="how" className="border-y border-rule bg-card">
+          <div className="mx-auto max-w-6xl px-5 py-20">
+            <Reveal><h2 className="max-w-xl text-4xl">From one resume to the right one for each job</h2></Reveal>
+            <ol className="mt-10 grid gap-x-10 md:grid-cols-2">
+              {STEPS.map(([title, text], i) => (
+                <li key={title}>
+                  <Reveal delay={(i % 2) * 90} className="flex gap-5 border-t border-ink py-6">
+                    <span className="font-display text-4xl italic text-brand-600" aria-hidden>{i + 1}</span>
+                    <div>
+                      <h3 className="text-2xl">{title}</h3>
+                      <p className="mt-1 text-muted">{text}</p>
+                    </div>
+                  </Reveal>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+          <Reveal>
+            <h2 className="text-4xl">See what connects and what does not</h2>
+            <p className="mt-4 text-muted">
+              Every skill the advert names becomes a thread. Where your resume shows it, the thread ties the two pages together. Where it does not, it hangs loose.
+            </p>
+            <p className="mt-3 text-sm text-muted">Point at a skill to follow its thread.</p>
+          </Reveal>
+          <LandingThreads />
         </section>
 
         <section className="border-y border-rule bg-card">
           <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-16 lg:grid-cols-2">
             <Reveal>
-              <h2 className="text-3xl sm:text-4xl">The same experience, in the order that matters</h2>
+              <h2 className="text-4xl">The same experience, in the order that matters</h2>
               <p className="mt-4 max-w-md text-muted">
                 A reader gives the top of the page the most attention. Tailoring lifts the lines that answer the advert and leaves every word of them as you wrote it.
               </p>
@@ -96,28 +111,28 @@ export default function Home() {
 
         <section id="check" className="mx-auto max-w-6xl scroll-mt-6 px-5 py-20">
           <Reveal>
-            <h2 className="text-3xl sm:text-4xl">Score a resume against a job</h2>
+            <h2 className="text-4xl">Score a resume against a job</h2>
             <p className="mt-3 max-w-xl text-muted">This runs entirely in your browser. Nothing you paste here is sent or saved.</p>
           </Reveal>
           <ScoreChecker />
         </section>
 
-        <section className="bg-ink text-paper">
+        <section className="border-t border-rule bg-sunk">
           <div className="mx-auto max-w-6xl px-5 py-20">
             <Reveal>
-              <h2 className="text-3xl sm:text-4xl">Every application, where it stands</h2>
-              <p className="mt-3 max-w-xl text-ink-300">Your board shows each job as a card in its stage. This one is filled with example jobs.</p>
+              <h2 className="text-4xl">Every application, where it stands</h2>
+              <p className="mt-3 max-w-xl text-muted">Each job is a card in the tray for its stage. These trays hold example jobs.</p>
             </Reveal>
             <LandingBoard />
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 py-20">
-          <Reveal><h2 className="text-3xl sm:text-4xl">What is in the workshop</h2></Reveal>
-          <dl className="mt-10 grid gap-x-10 sm:grid-cols-2">
+        <section id="tools" className="mx-auto max-w-6xl scroll-mt-6 px-5 py-20">
+          <Reveal><h2 className="text-4xl">What is in the workshop</h2></Reveal>
+          <dl className="mt-10 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
             {TOOLS.map(([title, text], i) => (
-              <Reveal key={title} delay={(i % 2) * 90} className="border-t border-rule py-5">
-                <dt className="font-display text-xl font-bold">{title}</dt>
+              <Reveal key={title} delay={(i % 3) * 80} className="border-t border-ink/70 py-5">
+                <dt className="font-display text-2xl">{title}</dt>
                 <dd className="mt-1 text-muted">{text}</dd>
               </Reveal>
             ))}
@@ -131,7 +146,7 @@ export default function Home() {
               <details key={q} className="group border-b border-rule">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold">
                   {q}
-                  <span aria-hidden className="text-xl text-chalk-800 transition group-open:rotate-45">+</span>
+                  <span aria-hidden className="text-xl text-brand-600 transition group-open:rotate-45">+</span>
                 </summary>
                 <p className="pop pb-5 text-muted">{a}</p>
               </details>
@@ -143,10 +158,10 @@ export default function Home() {
       <footer className="bg-ink text-paper">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-12">
           <div>
-            <h2 className="text-2xl">Your next application, cut to fit.</h2>
+            <h2 className="text-3xl">Your next application, cut to fit.</h2>
             <p className="mt-1 text-sm text-ink-300">Free to use. No card needed.</p>
           </div>
-          <Link href="/signin?new=1" className="btn-accent px-6 py-3">Create a free account</Link>
+          <Link href="/signin?new=1" className="btn bg-paper px-6 py-3 text-ink hover:bg-white">Create a free account</Link>
         </div>
       </footer>
     </>

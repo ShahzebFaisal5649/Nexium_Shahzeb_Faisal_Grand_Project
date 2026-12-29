@@ -1,5 +1,5 @@
 "use client";
-import { Bell, Briefcase, FileText, LayoutDashboard, LogOut, Mail, Plus, Scissors, Search, Settings } from "lucide-react";
+import { Bell, Briefcase, CalendarDays, ChartNoAxesColumn, Ellipsis, FileText, LayoutDashboard, LogOut, Mail, Plus, Scissors, Search, Settings, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -9,14 +9,30 @@ import { Logo } from "./Logo";
 import { FeedbackProvider, Loading, Modal } from "./ui";
 import { WorkspaceProvider, useWorkspace } from "./Workspace";
 
-const NAV = [
-  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/resumes", label: "Resumes", icon: FileText },
-  { href: "/tailor", label: "Tailor", icon: Scissors },
-  { href: "/letters", label: "Letters", icon: Mail },
-  { href: "/applications", label: "Jobs", long: "Applications", icon: Briefcase },
-  { href: "/settings", label: "Settings", icon: Settings },
+const GROUPS = [
+  {
+    title: "Write",
+    items: [
+      { href: "/resumes", label: "Resumes", icon: FileText },
+      { href: "/tailor", label: "Tailor", icon: Scissors },
+      { href: "/letters", label: "Cover letters", icon: Mail },
+      { href: "/bank", label: "Achievements", icon: Trophy },
+    ],
+  },
+  {
+    title: "Follow through",
+    items: [
+      { href: "/applications", label: "Applications", icon: Briefcase },
+      { href: "/planner", label: "Planner", icon: CalendarDays },
+      { href: "/insights", label: "Insights", icon: ChartNoAxesColumn },
+    ],
+  },
 ];
+const HOME = { href: "/dashboard", label: "Home", icon: LayoutDashboard };
+const SETTINGS = { href: "/settings", label: "Settings", icon: Settings };
+const NAV = [HOME, ...GROUPS.flatMap((g) => g.items), SETTINGS];
+/** The four places a phone visitor needs most; the rest sit behind "More". */
+const TABS = ["/dashboard", "/resumes", "/tailor", "/applications"];
 
 interface Hit { label: string; detail: string; href: string }
 
@@ -30,7 +46,9 @@ function Palette({ onClose }: { onClose: () => void }) {
       { label: "Tailor a resume to a job", detail: "Action", href: "/tailor" },
       { label: "Add an application", detail: "Action", href: "/applications?add=1" },
       { label: "Write a new resume", detail: "Action", href: "/resumes?new=1" },
-      ...NAV.map((n) => ({ label: n.long ?? n.label, detail: "Page", href: n.href })),
+      ...NAV.map((n) => ({ label: n.label, detail: "Page", href: n.href })),
+      ...data.tasks.filter((t) => !t.done).map((t) => ({ label: t.title, detail: "Task", href: "/planner" })),
+      ...data.bullets.map((b) => ({ label: b.text, detail: "Achievement", href: "/bank" })),
       ...data.applications.map((a) => ({ label: `${a.role} at ${a.company}`, detail: `Application, ${a.status}`, href: `/applications/${a.id}` })),
       ...data.resumes.map((r) => ({ label: r.title, detail: r.kind === "base" ? "Resume" : "Tailored version", href: `/resumes/${r.id}` })),
       ...data.letters.map((l) => ({ label: l.title, detail: "Cover letter", href: `/letters?open=${l.id}` })),
@@ -61,10 +79,10 @@ function Palette({ onClose }: { onClose: () => void }) {
       />
       <ul className="mt-3">
         {hits.map((h, i) => (
-          <li key={h.href + h.label}>
+          <li key={`${h.detail}-${h.href}-${h.label}-${i}`}>
             <button
               type="button"
-              className={`flex w-full items-center justify-between gap-3 rounded px-3 py-2 text-left text-sm ${i === at ? "bg-brand-50" : ""}`}
+              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${i === at ? "bg-brand-50" : ""}`}
               onMouseEnter={() => setAt(i)}
               onClick={() => go(h)}
             >
@@ -104,7 +122,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const { user, data, setUser } = useWorkspace();
-  const [panel, setPanel] = useState<"search" | "notices" | null>(null);
+  const [panel, setPanel] = useState<"search" | "notices" | "more" | null>(null);
   const list = notices(data.applications);
   const now = new Date().toISOString();
   const unread = list.filter((n) => n.since <= now && (!user.noticesSeenAt || n.since > user.noticesSeenAt)).length;
@@ -119,6 +137,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
+  useEffect(() => setPanel(null), [path]);
 
   const openNotices = () => {
     setPanel("notices");
@@ -130,79 +149,106 @@ function Shell({ children }: { children: React.ReactNode }) {
   };
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
 
-  const tools = (
-    <>
-      <button type="button" className="btn btn-sm text-paper hover:bg-ink-700" onClick={() => setPanel("search")} aria-label="Search">
-        <Search className="h-4 w-4" aria-hidden />
-      </button>
-      <button type="button" className="btn btn-sm relative text-paper hover:bg-ink-700" onClick={openNotices} aria-label={`Reminders, ${unread} new`}>
-        <Bell className="h-4 w-4" aria-hidden />
-        {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-chalk-500 px-1 text-[10px] font-bold leading-4 text-ink">{unread}</span>}
-      </button>
-    </>
+  const item = ({ href, label, icon: Icon }: (typeof NAV)[number]) => (
+    <Link
+      key={href}
+      href={href}
+      aria-current={active(href) ? "page" : undefined}
+      className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+        active(href) ? "bg-card text-ink shadow-sheet" : "text-muted hover:bg-card/60 hover:text-ink"
+      }`}
+    >
+      <Icon className={`h-4 w-4 transition group-hover:scale-110 ${active(href) ? "text-brand-600" : ""}`} aria-hidden />
+      {label}
+    </Link>
+  );
+
+  const bell = (
+    <button type="button" className="btn-ghost btn-sm relative" onClick={openNotices} aria-label={`Reminders, ${unread} new`}>
+      <Bell className="h-4 w-4" aria-hidden />
+      {unread > 0 && <span className="pop absolute -right-1 -top-1 min-w-4 rounded-full bg-chalk-400 px-1 text-[10px] font-bold leading-4 text-ink">{unread}</span>}
+    </button>
   );
 
   return (
     <div className="min-h-screen lg:flex">
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-ink px-4 py-2 text-paper lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-rule bg-paper px-4 py-2 lg:hidden">
         <Logo href="/dashboard" />
-        <div className="flex">{tools}</div>
+        <div className="flex gap-1.5">
+          <button type="button" className="btn-ghost btn-sm" onClick={() => setPanel("search")} aria-label="Search">
+            <Search className="h-4 w-4" aria-hidden />
+          </button>
+          {bell}
+        </div>
       </header>
 
-      <aside className="hidden bg-ink text-paper lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
-        <div className="flex items-center justify-between px-5 py-5">
+      <aside className="hidden border-r border-rule bg-sunk lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col">
+        <div className="px-5 py-5">
           <Logo href="/dashboard" />
         </div>
-        <div className="mx-3 mb-4 flex gap-1">
-          <Link href="/tailor" className="btn-accent flex-1"><Plus className="h-4 w-4" aria-hidden /> Tailor</Link>
-          {tools}
+        <div className="px-3">
+          <Link href="/tailor" className="btn-primary w-full"><Plus className="h-4 w-4" aria-hidden /> Tailor a resume</Link>
         </div>
-        <nav aria-label="Main" className="flex-1 space-y-0.5 px-3">
-          {NAV.map(({ href, label, long, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active(href) ? "page" : undefined}
-              className={`flex items-center gap-3 rounded px-3 py-2 text-sm font-semibold transition ${
-                active(href) ? "bg-ink-700 text-paper" : "text-ink-300 hover:bg-ink-800 hover:text-paper"
-              }`}
-            >
-              <Icon className={`h-4 w-4 ${active(href) ? "text-chalk-400" : ""}`} aria-hidden />
-              {long ?? label}
-            </Link>
+        <nav aria-label="Main" className="mt-4 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
+          {item(HOME)}
+          {GROUPS.map((group) => (
+            <div key={group.title} className="pt-3">
+              <p className="eyebrow px-3 pb-1 text-[10px]">{group.title}</p>
+              {group.items.map(item)}
+            </div>
           ))}
+          <div className="pt-3">{item(SETTINGS)}</div>
         </nav>
-        <div className="border-t border-ink-700 px-5 py-4 text-sm">
+        <div className="border-t border-rule px-5 py-4 text-sm">
           <p className="truncate font-semibold">{user.name}</p>
-          <p className="truncate text-xs text-ink-300">{user.email}</p>
-          <button type="button" className="mt-2 inline-flex items-center gap-1.5 text-xs text-ink-300 underline hover:text-paper" onClick={signOut}>
+          <p className="truncate text-xs text-muted">{user.email}</p>
+          <button type="button" className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted underline hover:text-ink" onClick={signOut}>
             <LogOut className="h-3 w-3" aria-hidden /> Sign out
           </button>
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 pb-24 lg:pb-10">
-        <div key={path} className="rise mx-auto max-w-6xl p-4 sm:p-8">{children}</div>
-      </main>
+      <div className="min-w-0 flex-1">
+        <div className="sticky top-0 z-10 hidden items-center justify-end gap-2 border-b border-rule bg-paper px-8 py-2.5 lg:flex">
+          <button type="button" className="btn-ghost btn-sm mr-auto w-80 justify-start font-normal text-muted" onClick={() => setPanel("search")}>
+            <Search className="h-4 w-4" aria-hidden /> Search everything
+            <kbd className="ml-auto rounded border border-rule px-1.5 font-sans text-[10px]">Ctrl K</kbd>
+          </button>
+          {bell}
+        </div>
+        <main className="pb-28 lg:pb-12">
+          <div key={path} className="rise mx-auto max-w-6xl p-4 sm:p-8">{children}</div>
+        </main>
+      </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 bg-ink text-paper lg:hidden">
-        {NAV.map(({ href, label, icon: Icon }) => (
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-rule bg-card lg:hidden">
+        {NAV.filter((n) => TABS.includes(n.href)).map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             aria-current={active(href) ? "page" : undefined}
             className={`flex flex-col items-center gap-1 border-t-2 py-2 text-[10px] font-semibold ${
-              active(href) ? "border-chalk-400 text-chalk-400" : "border-transparent text-ink-300"
+              active(href) ? "border-brand-600 text-brand-700" : "border-transparent text-muted"
             }`}
           >
             <Icon className="h-5 w-5" aria-hidden />
-            {label}
+            {href === "/applications" ? "Jobs" : label}
           </Link>
         ))}
+        <button type="button" onClick={() => setPanel("more")} className="flex flex-col items-center gap-1 border-t-2 border-transparent py-2 text-[10px] font-semibold text-muted">
+          <Ellipsis className="h-5 w-5" aria-hidden />
+          More
+        </button>
       </nav>
 
       {panel === "search" && <Palette onClose={() => setPanel(null)} />}
       {panel === "notices" && <Notices onClose={() => setPanel(null)} />}
+      {panel === "more" && (
+        <Modal title="More" onClose={() => setPanel(null)}>
+          <nav aria-label="More pages" className="space-y-1">{NAV.filter((n) => !TABS.includes(n.href)).map(item)}</nav>
+          <button type="button" className="btn-ghost mt-4 w-full" onClick={signOut}><LogOut className="h-4 w-4" aria-hidden /> Sign out</button>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -215,7 +261,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <main className="mx-auto max-w-5xl p-6">
             {error ? (
               <div className="card">
-                <h1 className="text-2xl font-bold">We could not load your workspace</h1>
+                <h1 className="text-2xl">We could not load your workspace</h1>
                 <p role="alert" className="mt-2 text-sm text-muted">{error}</p>
                 <button type="button" className="btn-primary mt-4" onClick={() => window.location.reload()}>Try again</button>
               </div>

@@ -53,7 +53,7 @@ describe("database", () => {
     );
     expect(tables.filter((t) => t.table_schema === "public")).toEqual([]);
     expect(tables.map((t) => t.table_name).sort()).toEqual(
-      ["application_events", "applications", "letters", "meta", "rate_limits", "resume_versions", "resumes", "sessions", "users"],
+      ["application_events", "applications", "bullets", "letters", "meta", "rate_limits", "resume_versions", "resumes", "sessions", "tasks", "users"],
     );
     expect(new Set(tables.map((t) => t.table_schema))).toEqual(new Set(["resume_tailor"]));
   });
@@ -132,7 +132,7 @@ describe("product data", () => {
     expect(versions.map((v) => v.content)).toEqual([EXAMPLE_RESUME]);
     const shared = (await call<Resume>("POST", `resumes/${made.id}/share`, { on: true })).data;
     const open = await client()("GET", `share/${shared.shareToken}`);
-    expect(open.data).toEqual({ title: "General", content: "Changed text", template: "classic" });
+    expect(open.data).toEqual({ title: "Changed text", content: "Changed text", template: "classic" });
     await call("POST", `resumes/${made.id}/share`, { on: false });
     expect((await client()("GET", `share/${shared.shareToken}`)).status).toBe(404);
   });
@@ -170,7 +170,7 @@ describe("product data", () => {
     const resume = (await ana<Resume>("POST", "resumes", newResume)).data;
     const application = (await ana<Application>("POST", "applications", newJob)).data;
     const letter = (await ana<{ id: string }>("POST", "letters", { title: "L", content: "c" })).data;
-    expect((await ben<Workspace>("GET", "workspace")).data).toEqual({ resumes: [], letters: [], applications: [] });
+    expect((await ben<Workspace>("GET", "workspace")).data).toEqual({ resumes: [], letters: [], applications: [], tasks: [], bullets: [] });
     for (const [method, path, body] of [
       ["PATCH", `resumes/${resume.id}`, { title: "mine" }],
       ["DELETE", `resumes/${resume.id}`],
@@ -222,4 +222,69 @@ describe("tools", () => {
     expect((await call("POST", "extract", form)).data).toEqual({ text: "Hello resume" });
     vi.unstubAllEnvs();
   });
+});
+
+describe("planner, achievement bank and isolation", () => {
+  it("keeps tasks and achievements to their owner", async () => {
+    const ann = await account("ann-planner@example.com");
+    const bob = await account("bob-planner@example.com");
+    const job = (await ann<Application>("POST", "applications", newJob)).data;
+    const task = (await ann<{ id: string }>("POST", "tasks", { title: "Prepare", applicationId: job.id, dueOn: "2026-05-01" })).data;
+    expect((await ann("POST", "bullets", { items: [{ text: "Built a thing" }, { text: "built a THING" }] })).data).toMatchObject({ added: 1, skipped: 1 });
+    const mine = (await ann<Workspace>("GET", "workspace")).data;
+    expect(mine.tasks).toHaveLength(1);
+    expect(mine.bullets).toHaveLength(1);
+    expect((await bob<Workspace>("GET", "workspace")).data.tasks).toEqual([]);
+    expect((await bob("GET", "history")).data).toEqual([]);
+    expect((await bob("PATCH", `tasks/${task.id}`, { done: true })).status).toBe(404);
+    expect((await bob("DELETE", `tasks/${task.id}`)).status).toBe(404);
+    expect((await bob("PATCH", `bullets/${mine.bullets[0]!.id}`, { text: "x" })).status).toBe(404);
+    expect((await bob("DELETE", `bullets/${mine.bullets[0]!.id}`)).status).toBe(404);
+    expect((await bob("POST", "tasks", { title: "Sneak", applicationId: job.id })).status).toBe(404);
+    expect((await ann<{ done: boolean }>("PATCH", `tasks/${task.id}`, { done: true })).data.done).toBe(true);
+    expect((await ann("POST", "tasks", { title: "  " })).status).toBe(400);
+    expect((await ann("POST", "bullets", { items: [] })).status).toBe(400);
+    // Deleting the application takes its tasks with it.
+    await ann("DELETE", `applications/${job.id}`);
+    expect((await ann<Workspace>("GET", "workspace")).data.tasks).toEqual([]);
+  });
+
+  it("saves a weekly goal without touching the rest of the profile", async () => {
+    const call = await account("goal@example.com");
+    expect((await call<{ user: unknown }>("PATCH", "me", { weeklyGoal: 7 })).data.user).toMatchObject({ weeklyGoal: 7, name: "Test Person" });
+    expect((await call("PATCH", "me", { weeklyGoal: 0 })).status).toBe(400);
+  });
+
+  it("promotes another base resume when the main one is deleted, and keeps the job title private on a shared link", async () => {
+    const call = await account("primary@example.com");
+    const first = (await call<Resume>("POST", "resumes", newResume)).data;
+    await call("POST", "resumes", { ...newResume, title: "Second" });
+    await call("DELETE", `resumes/${first.id}`);
+    const [left] = (await call<Workspace>("GET", "workspace")).data.resumes;
+    expect(left!.isPrimary).toBe(true);
+    await call("PATCH", `resumes/${left!.id}`, { title: "Secret Company - Developer" });
+    const shared = (await call<Resume>("POST", `resumes/${left!.id}/share`, { on: true })).data;
+    const view = (await client()<{ title: string }>("GET", `share/${shared.shareToken}`)).data;
+    expect(view.title).toBe("Alex Rivera");
+    expect(JSON.stringify(view)).not.toContain("Secret Company");
+  });
+
+  it("drops NUL characters instead of failing", async () => {
+    const call = await account("nul@example.com");
+    const made = await call<Resume>("POST", "resumes", { title: "A\u0000B", content: "Name\u0000" });
+    expect(made.status).toBe(200);
+    expect(made.data.title).toBe("AB");
+  });
+
+  it("upgrades a version 1 database in place", async () => {
+    const old = await migrate(await connectPglite());
+    await old.query("drop table resume_tailor.tasks, resume_tailor.bullets");
+    await old.query("alter table resume_tailor.users drop column weekly_goal");
+    await old.query("update resume_tailor.meta set version = 1");
+    await old.query("insert into resume_tailor.users (id, email, name, password_hash) values (gen_random_uuid(), 'v1@example.com', 'V', 'x')");
+    await migrate(old);
+    expect((await old.query("select weekly_goal from resume_tailor.users"))[0]).toEqual({ weekly_goal: 5 });
+    expect(await old.query("select * from resume_tailor.tasks")).toEqual([]);
+    await old.close();
+  }, 60_000);
 });

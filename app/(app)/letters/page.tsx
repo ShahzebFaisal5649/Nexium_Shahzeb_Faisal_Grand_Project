@@ -38,7 +38,7 @@ function LetterEditor({ letter, onDeleted }: { letter: Letter; onDeleted: () => 
       </div>
       <label className="block">
         <span className="label">Letter</span>
-        <textarea className="field h-[26rem] font-display text-base leading-7" required maxLength={LIMITS.letter} value={content} onChange={(e) => setContent(e.target.value)} />
+        <textarea className="field h-[26rem] font-display text-lg leading-8" required maxLength={LIMITS.letter} value={content} onChange={(e) => setContent(e.target.value)} />
       </label>
       {content.includes("[") && <p className="text-sm text-chalk-800">There is still a bracketed line to replace with your own words.</p>}
       <div className="flex flex-wrap gap-2">
@@ -89,7 +89,7 @@ export default function Letters() {
                   type="button"
                   aria-current={l.id === open.id}
                   onClick={() => setOpenId(l.id)}
-                  className={`w-full rounded-md border p-3 text-left transition ${l.id === open.id ? "border-ink bg-card shadow-lift" : "border-rule bg-card hover:border-ink"}`}
+                  className={`w-full rounded-xl border p-3 text-left transition ${l.id === open.id ? "border-brand-600 bg-card shadow-lift" : "border-rule bg-card hover:border-ink/40"}`}
                 >
                   <span className="block truncate font-semibold">{l.title}</span>
                   <span className="text-xs text-muted">Updated {formatDay(l.updatedAt)}</span>

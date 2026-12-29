@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { exampleData } from "../example";
-import { LIMITS, STATUSES, TEMPLATES, type Application, type Letter, type Resume, type ResumeVersion } from "../types";
+import { LIMITS, STATUSES, TEMPLATES, type Application, type Bullet, type HistoryEvent, type Letter, type Resume, type ResumeVersion, type Task } from "../types";
 import { safeUrl } from "../url";
 import type { Query } from "./db";
 import { fail, newToken, parse, rateLimit, uuid } from "./http";
@@ -16,6 +16,9 @@ const APPLICATION = `id, company, role, status, match_score as "matchScore", res
   job_description as "jobDescription", job_url as "jobUrl", location, salary, contact, notes,
   applied_on as "appliedOn", follow_up_on as "followUpOn", interview_at as "interviewAt", prep,
   created_at as "createdAt", updated_at as "updatedAt"`;
+
+const TASK = `id, application_id as "applicationId", title, due_on as "dueOn", done, created_at as "createdAt", updated_at as "updatedAt"`;
+const BULLET = `id, text, tag, created_at as "createdAt", updated_at as "updatedAt"`;
 
 const title = z.string().trim().min(1, "Give it a title.").max(LIMITS.title, "That title is too long.");
 const short = z.string().trim().max(LIMITS.title, "That text is too long.");
@@ -93,10 +96,28 @@ const newApplication = z.object({
 });
 const applicationPatch = z.object(applicationFields).partial();
 
+const taskFields = {
+  title: z.string().trim().min(1, "Write the task first.").max(LIMITS.taskTitle, "That task is too long."),
+  dueOn: day,
+  done: z.boolean(),
+  applicationId: z.uuid().nullable(),
+};
+const newTask = z.object({
+  ...taskFields,
+  dueOn: day.default(null),
+  done: z.boolean().default(false),
+  applicationId: taskFields.applicationId.default(null),
+});
+const bulletFields = {
+  text: z.string().trim().min(1, "Write the achievement first.").max(LIMITS.bullet, "Keep it under 300 characters."),
+  tag: z.string().trim().max(40, "That label is too long."),
+};
+const newBullet = z.object({ ...bulletFields, tag: bulletFields.tag.default("") });
+
 const COLUMN: Record<string, string> = {
   baseId: "base_id", jobDescription: "job_description", scoreBefore: "score_before", scoreAfter: "score_after",
   isPrimary: "is_primary", applicationId: "application_id", matchScore: "match_score", resumeId: "resume_id",
-  jobUrl: "job_url", appliedOn: "applied_on", followUpOn: "follow_up_on", interviewAt: "interview_at",
+  jobUrl: "job_url", dueOn: "due_on", appliedOn: "applied_on", followUpOn: "follow_up_on", interviewAt: "interview_at",
 };
 /** Column names come only from our own schemas, never from the request. */
 const columns = (input: object) =>
@@ -125,7 +146,7 @@ async function update<T>(q: Query, table: string, userId: string, id: string, in
   return row ?? fail(404, "It was not found.");
 }
 
-async function own(q: Query, table: "resumes" | "applications" | "letters", userId: string, id: string, label: string) {
+async function own(q: Query, table: "resumes" | "applications" | "letters" | "tasks" | "bullets", userId: string, id: string, label: string) {
   const [row] = await q(`select id from resume_tailor.${table} where id = $1 and user_id = $2`, [uuid(id, label), userId]);
   if (!row) fail(404, `${label} was not found.`);
 }
@@ -164,6 +185,11 @@ export async function workspace(q: Query, userId: string) {
     resumes: await list<Resume>("resumes", RESUME),
     letters: await list<Letter>("letters", LETTER),
     applications: await list<Application>("applications", APPLICATION),
+    tasks: await q<Task>(
+      `select ${TASK} from resume_tailor.tasks where user_id = $1 order by done, due_on nulls last, created_at, id`,
+      [userId],
+    ),
+    bullets: await list<Bullet>("bullets", BULLET),
   };
 }
 
@@ -176,7 +202,21 @@ const backup = z.object({
     .array(z.object({ ...letterFields, applicationId: z.string().max(64).nullable().default(null) }))
     .max(LIMITS.lettersPerUser)
     .default([]),
+  tasks: z
+    .array(newTask.extend({ applicationId: z.string().max(64).nullable().default(null) }))
+    .max(LIMITS.tasksPerUser)
+    .default([]),
+  bullets: z.array(newBullet).max(LIMITS.bulletsPerUser).default([]),
 });
+
+/** With no main resume (after a delete or an import), the most recently edited base resume takes the role. */
+const ensurePrimary = (q: Query, userId: string) =>
+  q(
+    `update resume_tailor.resumes set is_primary = true where id =
+     (select id from resume_tailor.resumes where user_id = $1 and kind = 'base' order by updated_at desc, id limit 1)
+     and not exists (select 1 from resume_tailor.resumes where user_id = $1 and is_primary)`,
+    [userId],
+  );
 
 async function importData(ctx: Context, data: z.output<typeof backup>) {
   await ctx.db.tx(async (q) => {
@@ -197,8 +237,21 @@ async function importData(ctx: Context, data: z.output<typeof backup>) {
     for (const { applicationId, ...letter } of data.letters) {
       await insert(q, "letters", ctx.userId, { ...letter, applicationId: applicationIds.get(applicationId ?? "") ?? null }, "id");
     }
+    await room(q, "tasks", ctx.userId, LIMITS.tasksPerUser, data.tasks.length);
+    await room(q, "bullets", ctx.userId, LIMITS.bulletsPerUser, data.bullets.length);
+    for (const { applicationId, ...task } of data.tasks) {
+      await insert(q, "tasks", ctx.userId, { ...task, applicationId: applicationIds.get(applicationId ?? "") ?? null }, "id");
+    }
+    for (const bullet of data.bullets) await insert(q, "bullets", ctx.userId, bullet, "id");
+    await ensurePrimary(q, ctx.userId);
   });
-  return { resumes: data.resumes.length, applications: data.applications.length, letters: data.letters.length };
+  return {
+    resumes: data.resumes.length,
+    applications: data.applications.length,
+    letters: data.letters.length,
+    tasks: data.tasks.length,
+    bullets: data.bullets.length,
+  };
 }
 
 export const dataRoutes: Route[] = [
@@ -248,6 +301,7 @@ export const dataRoutes: Route[] = [
     async handler(ctx) {
       await own(ctx.db.query, "resumes", ctx.userId, ctx.params.id!, "Resume");
       await ctx.db.query("delete from resume_tailor.resumes where id = $1 and user_id = $2", [ctx.params.id, ctx.userId]);
+      await ensurePrimary(ctx.db.query, ctx.userId);
       return { ok: true };
     },
   },
@@ -278,12 +332,14 @@ export const dataRoutes: Route[] = [
     public: true,
     async handler(ctx) {
       await rateLimit(ctx.db, `share:${ctx.ip}`, 120, 600);
-      // Only the text of the resume is public: no job, scores or account details.
+      // Only the text of the resume is public: not its title (a tailored one names the job), scores or account details.
       const [row] = await ctx.db.query(
-        "select title, content, template from resume_tailor.resumes where share_token = $1",
+        "select content, template from resume_tailor.resumes where share_token = $1",
         [ctx.params.token],
       );
-      return row ?? fail(404, "This link is no longer shared.");
+      if (!row) return fail(404, "This link is no longer shared.");
+      const heading = String(row.content).split("\n").find((line) => line.trim())?.trim() ?? "Resume";
+      return { ...row, title: heading.slice(0, LIMITS.title) };
     },
   },
 
@@ -381,6 +437,80 @@ export const dataRoutes: Route[] = [
 
   {
     method: "POST",
+    path: "tasks",
+    async handler(ctx) {
+      const input = parse(newTask, ctx.body);
+      await checkLinks(ctx, input);
+      await room(ctx.db.query, "tasks", ctx.userId, LIMITS.tasksPerUser);
+      return insert<Task>(ctx.db.query, "tasks", ctx.userId, input, TASK);
+    },
+  },
+  {
+    method: "PATCH",
+    path: "tasks/:id",
+    async handler(ctx) {
+      const input = parse(z.object(taskFields).partial(), ctx.body);
+      await checkLinks(ctx, input);
+      return update<Task>(ctx.db.query, "tasks", ctx.userId, uuid(ctx.params.id!, "Task"), input, TASK);
+    },
+  },
+  {
+    method: "DELETE",
+    path: "tasks/:id",
+    async handler(ctx) {
+      await own(ctx.db.query, "tasks", ctx.userId, ctx.params.id!, "Task");
+      await ctx.db.query("delete from resume_tailor.tasks where id = $1 and user_id = $2", [ctx.params.id, ctx.userId]);
+      return { ok: true };
+    },
+  },
+
+  {
+    method: "POST",
+    path: "bullets",
+    async handler(ctx) {
+      // One achievement, or a batch collected from a resume.
+      const { items } = parse(z.object({ items: z.array(newBullet).min(1, "Nothing to add.").max(100) }), ctx.body);
+      return ctx.db.tx(async (q) => {
+        const saved = await q<{ text: string }>("select text from resume_tailor.bullets where user_id = $1", [ctx.userId]);
+        const seen = new Set(saved.map((b) => b.text.toLowerCase()));
+        const fresh = items.filter((b) => !seen.has(b.text.toLowerCase()) && !!seen.add(b.text.toLowerCase()));
+        await room(q, "bullets", ctx.userId, LIMITS.bulletsPerUser, fresh.length);
+        for (const bullet of fresh) await insert(q, "bullets", ctx.userId, bullet, "id");
+        return { added: fresh.length, skipped: items.length - fresh.length };
+      });
+    },
+  },
+  {
+    method: "PATCH",
+    path: "bullets/:id",
+    async handler(ctx) {
+      const input = parse(z.object(bulletFields).partial(), ctx.body);
+      return update<Bullet>(ctx.db.query, "bullets", ctx.userId, uuid(ctx.params.id!, "Achievement"), input, BULLET);
+    },
+  },
+  {
+    method: "DELETE",
+    path: "bullets/:id",
+    async handler(ctx) {
+      await own(ctx.db.query, "bullets", ctx.userId, ctx.params.id!, "Achievement");
+      await ctx.db.query("delete from resume_tailor.bullets where id = $1 and user_id = $2", [ctx.params.id, ctx.userId]);
+      return { ok: true };
+    },
+  },
+  {
+    method: "GET",
+    path: "history",
+    handler: (ctx) =>
+      ctx.db.query<HistoryEvent>(
+        `select e.application_id as "applicationId", e.kind, e.text, e.created_at as "createdAt"
+         from resume_tailor.application_events e join resume_tailor.applications a on a.id = e.application_id
+         where a.user_id = $1 and e.kind <> 'note' order by e.created_at limit 5000`,
+        [ctx.userId],
+      ),
+  },
+
+  {
+    method: "POST",
     path: "data/import",
     async handler(ctx) {
       await rateLimit(ctx.db, `import:${ctx.userId}`, 10, 3600);
@@ -413,7 +543,7 @@ export const dataRoutes: Route[] = [
     path: "data",
     async handler(ctx) {
       await ctx.db.tx(async (q) => {
-        for (const table of ["letters", "applications", "resumes"]) {
+        for (const table of ["letters", "tasks", "bullets", "applications", "resumes"]) {
           await q(`delete from resume_tailor.${table} where user_id = $1`, [ctx.userId]);
         }
       });

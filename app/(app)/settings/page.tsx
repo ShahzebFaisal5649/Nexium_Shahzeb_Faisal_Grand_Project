@@ -14,7 +14,7 @@ export default function Settings() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const empty = !data.resumes.length && !data.applications.length && !data.letters.length;
+  const empty = !data.resumes.length && !data.applications.length && !data.letters.length && !data.tasks.length && !data.bullets.length;
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,7 +56,7 @@ export default function Settings() {
       <Alert>{!deleting && error}</Alert>
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card">
-          <h2 className="text-xl font-bold">Profile</h2>
+          <h2 className="text-2xl">Profile</h2>
           <form onSubmit={saveProfile} className="mt-3 space-y-3">
             <label className="block"><span className="label">Name</span><input name="name" className="field" required maxLength={80} defaultValue={user.name} /></label>
             <label className="block"><span className="label">Headline</span><input name="headline" className="field" maxLength={120} defaultValue={user.headline} placeholder="For example: Looking for full-stack roles" /></label>
@@ -65,7 +65,7 @@ export default function Settings() {
         </section>
 
         <section className="card">
-          <h2 className="text-xl font-bold">Password</h2>
+          <h2 className="text-2xl">Password</h2>
           <form onSubmit={changePassword} className="mt-3 space-y-3">
             <label className="block"><span className="label">Current password</span><input name="current" type="password" className="field" required autoComplete="current-password" /></label>
             <label className="block"><span className="label">New password</span><input name="password" type="password" className="field" required minLength={8} maxLength={128} autoComplete="new-password" /></label>
@@ -74,7 +74,7 @@ export default function Settings() {
         </section>
 
         <section className="card">
-          <h2 className="text-xl font-bold">Recovery and sessions</h2>
+          <h2 className="text-2xl">Recovery and sessions</h2>
           <p className="mt-2 text-sm text-muted">
             This app does not send email, so a recovery code is how you get back in if you forget your password.
             {user.hasRecoveryCode && !code && " You have a code. Making a new one replaces it."}
@@ -109,7 +109,7 @@ export default function Settings() {
         </section>
 
         <section className="card">
-          <h2 className="text-xl font-bold">Your data</h2>
+          <h2 className="text-2xl">Your data</h2>
           <p className="mt-2 text-sm text-muted">
             Stored in your account. When you tailor a resume, its text and the job text are processed on the server, and passed to Google Gemini if this server has a Gemini key.
           </p>
@@ -129,7 +129,7 @@ export default function Settings() {
         </section>
 
         <section className="card border-brick-600/30 lg:col-span-2">
-          <h2 className="text-xl font-bold">Remove data</h2>
+          <h2 className="text-2xl">Remove data</h2>
           <p className="mt-2 text-sm text-muted">Neither of these can be undone. Export first if you want a copy.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -137,7 +137,7 @@ export default function Settings() {
               className="btn-danger"
               disabled={empty}
               onClick={async () => {
-                if (!(await confirm("Delete all your data?", "Every resume, letter and application is removed. Your account stays.", "Delete everything"))) return;
+                if (!(await confirm("Delete all your data?", "Every resume, letter, application, task and achievement is removed. Your account stays.", "Delete everything"))) return;
                 if (await run(() => api("data", "DELETE"))) toast("All data deleted.");
               }}
             >

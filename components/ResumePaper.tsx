@@ -6,7 +6,7 @@ export function ResumePaper({ content, template }: { content: string; template: 
   let named = false;
   return (
     <div
-      className={`break-words rounded border border-rule bg-white p-5 text-[#121724] shadow-lift sm:p-8 ${
+      className={`break-words rounded-sm border border-rule bg-white p-5 text-[#121724] shadow-lift sm:p-8 ${
         template === "classic" ? "font-[Georgia,'Times_New_Roman',serif]" : "font-[Helvetica,Arial,sans-serif]"
       } ${template === "compact" ? "text-[11px] leading-[1.35]" : "text-[13px] leading-normal"}`}
     >

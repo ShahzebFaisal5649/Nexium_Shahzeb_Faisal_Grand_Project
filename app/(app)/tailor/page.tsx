@@ -6,6 +6,7 @@ import { MatchScene } from "@/components/scenes";
 import { Alert, Empty, PageTitle, ScoreRing, useFeedback } from "@/components/ui";
 import { useWorkspace } from "@/components/Workspace";
 import { analyze } from "@/lib/analyze";
+import { addBullet, suggestBullets } from "@/lib/coach";
 import { api, errorText } from "@/lib/api-client";
 import { TONES, coverLetter, type Tone } from "@/lib/cover-letter";
 import { compareLines } from "@/lib/diff";
@@ -94,6 +95,9 @@ export default function Tailor() {
     setBusy(false);
   }
 
+  // Saved achievements that answer this advert and are not on the page yet. The person decides what goes in.
+  const offers = result ? suggestBullets(data.bullets, draft, job) : [];
+
   const title = [company.trim(), role.trim() || resume?.title].filter(Boolean).join(" - ").slice(0, LIMITS.title);
 
   /** Saves the tailored text as its own version of the base resume. */
@@ -178,6 +182,12 @@ export default function Tailor() {
         </button>
       </PageTitle>
       <Alert>{error}</Alert>
+      <ol className="mb-4 flex gap-2 text-xs font-semibold" aria-label="Progress">
+        {(["Advert", "Match", "Tailored draft"] as const).map((step, i) => {
+          const reached = [true, !!analysis, !!result][i];
+          return <li key={step} className={`flex-1 border-t-4 pt-1.5 transition-colors ${reached ? "border-brand-600 text-ink" : "border-rule text-muted"}`}>{step}</li>;
+        })}
+      </ol>
 
       <section className="card grid gap-3 sm:grid-cols-3">
         <label>
@@ -208,12 +218,12 @@ export default function Tailor() {
           <div className="flex flex-col items-center gap-6 sm:flex-row">
             <ScoreRing score={analysis.score} />
             <div className="w-full min-w-0 flex-1">
-              <h2 className="text-2xl font-bold">Match score</h2>
+              <h2 className="text-3xl">Match score</h2>
               <dl className="mt-2 grid max-w-md gap-1.5 text-sm">
                 {([["Skills", analysis.skillScore], ["Keywords", analysis.keywordScore], ["Screening checks", analysis.atsScore]] as const).map(([name, value]) => (
                   <div key={name} className="grid grid-cols-[8rem_1fr_2.5rem] items-center gap-2">
                     <dt className="text-muted">{name}</dt>
-                    <dd className="h-2 overflow-hidden rounded bg-rule/60"><span key={value} className="grow-x block h-full bg-ink" style={{ width: `${value ?? 0}%` }} /></dd>
+                    <dd className="h-2 overflow-hidden rounded bg-sunk"><span key={value} className="grow-x block h-full bg-ink" style={{ width: `${value ?? 0}%` }} /></dd>
                     <dd className="text-right tabular-nums">{value ?? "n/a"}</dd>
                   </div>
                 ))}
@@ -224,22 +234,22 @@ export default function Tailor() {
               </button>
             </div>
           </div>
-          <div className="mt-6 rounded-md bg-ink p-3 text-paper sm:p-5">
-            {scene.job && <MatchScene resume={scene.resume} job={scene.job} dark />}
+          <div className="mt-6">
+            {scene.job && <MatchScene resume={scene.resume} job={scene.job} />}
           </div>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <Chips title="You show" items={analysis.matchedSkills} tone="bg-brand-100 text-brand-700" />
+            <Chips title="You show" items={analysis.matchedSkills} tone="bg-good-100 text-good-700" />
             <Chips title="Missing" items={analysis.missingSkills} tone="bg-brick-100 text-brick-800" />
             <Chips title="Missing nice-to-have" items={analysis.optionalMissing} tone="bg-chalk-100 text-chalk-800" />
           </div>
           <div className="mt-4">
-            <Chips title="Job keywords not on your resume" items={analysis.missingKeywords} tone="bg-[#e7e4da] text-[#414a44]" />
+            <Chips title="Job keywords not on your resume" items={analysis.missingKeywords} tone="bg-sunk text-muted" />
           </div>
           <ul className="mt-4 grid gap-1 text-sm sm:grid-cols-2">
             {analysis.checks.map((c) => (
               <li key={c.label} className="flex items-start gap-2">
                 {c.ok
-                  ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" aria-label="Passed" />
+                  ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-good-500" aria-label="Passed" />
                   : <X className="mt-0.5 h-4 w-4 shrink-0 text-brick-600" aria-label="Failed" />}
                 <span>{c.label}{!c.ok && <span className="text-muted">: {c.tip}</span>}</span>
               </li>
@@ -251,7 +261,7 @@ export default function Tailor() {
       {result && analysis && after && (
         <section id="tailored" className="card rise mt-5 scroll-mt-16" aria-label="Tailored resume">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-2xl font-bold">Tailored resume</h2>
+            <h2 className="text-3xl">Tailored resume</h2>
             <span className="chip bg-brand-100 text-brand-700">{result.engine === "gemini" ? "Written with Gemini" : "Built-in rule-based engine"}</span>
           </div>
           {result.notice && <p className="mt-2 text-sm text-chalk-800">{result.notice}</p>}
@@ -264,19 +274,33 @@ export default function Tailor() {
               : `Score: ${analysis.score} to ${after.score}.`}{" "}
             Read it and edit it before you send it.
           </p>
-          <div className="mt-3 flex gap-2" role="group" aria-label="View">
-            <button type="button" className={`btn btn-sm border ${compare ? "border-ink bg-ink text-paper" : "border-rule"}`} aria-pressed={compare} onClick={() => setCompare(true)}>Show changes</button>
-            <button type="button" className={`btn btn-sm border ${!compare ? "border-ink bg-ink text-paper" : "border-rule"}`} aria-pressed={!compare} onClick={() => setCompare(false)}>Edit text</button>
+          {!!offers.length && (
+            <div className="pop mt-4 rounded-xl border border-brand-600/30 bg-brand-50 p-4">
+              <h3 className="text-lg">From your achievements</h3>
+              <p className="text-xs text-muted">These mention skills the advert asks for. Add only what is true for this application.</p>
+              <ul className="mt-2 space-y-2">
+                {offers.map(({ item, skills }) => (
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-card p-3 text-sm sm:flex-nowrap">
+                    <span className="min-w-0 flex-1">{item.text}<span className="block text-xs text-brand-700">{skills.join(", ")}</span></span>
+                    <button type="button" className="btn-ghost btn-sm" onClick={() => { setDraft(addBullet(draft, item.text)); setSaved(false); }}>Add to draft</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="seg mt-3" role="group" aria-label="View">
+            <button type="button" aria-pressed={compare} onClick={() => setCompare(true)}>Show changes</button>
+            <button type="button" aria-pressed={!compare} onClick={() => setCompare(false)}>Edit text</button>
           </div>
           {compare ? (
             <>
               <p className="mt-3 flex flex-wrap gap-3 text-xs">
-                <span className="rounded bg-brand-100 px-2 py-1">New line</span>
+                <span className="rounded bg-good-100 px-2 py-1">New line</span>
                 <span className="rounded bg-chalk-100 px-2 py-1">Moved</span>
               </p>
               <pre aria-label="Changes against your resume" tabIndex={0} className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded border border-rule bg-white p-3 font-mono text-xs leading-5">
                 {compareLines(resume.content, draft).map((r, i) => (
-                  <div key={i} className={r.change === "new" ? "bg-brand-100" : r.change === "moved" ? "bg-chalk-100" : ""}>{r.line || " "}</div>
+                  <div key={i} className={r.change === "new" ? "bg-good-100" : r.change === "moved" ? "bg-chalk-100" : ""}>{r.line || " "}</div>
                 ))}
               </pre>
             </>
@@ -296,7 +320,7 @@ export default function Tailor() {
       {analysis && (
         <section className="card mt-5" aria-label="Cover letter">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-2xl font-bold">Cover letter</h2>
+            <h2 className="text-3xl">Cover letter</h2>
             <div className="flex flex-wrap gap-2">
               <select aria-label="Tone" className="field w-auto capitalize" value={tone} onChange={(e) => setTone(e.target.value as Tone)}>
                 {TONES.map((t) => <option key={t} value={t}>{t}</option>)}

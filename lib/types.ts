@@ -10,6 +10,7 @@ export interface User {
   email: string;
   headline: string;
   hasRecoveryCode: boolean;
+  weeklyGoal: number;
   noticesSeenAt: string | null;
   createdAt: string;
 }
@@ -78,7 +79,35 @@ export interface ApplicationEvent {
   createdAt: string;
 }
 
+export interface Task {
+  id: string;
+  applicationId: string | null;
+  title: string;
+  dueOn: string | null;
+  done: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** An achievement kept for reuse across resumes. */
+export interface Bullet {
+  id: string;
+  text: string;
+  tag: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HistoryEvent {
+  applicationId: string;
+  kind: ApplicationEvent["kind"];
+  text: string;
+  createdAt: string;
+}
+
 export interface Workspace {
+  tasks: Task[];
+  bullets: Bullet[];
   resumes: Resume[];
   letters: Letter[];
   applications: Application[];
@@ -96,4 +125,8 @@ export const LIMITS = {
   lettersPerUser: 200,
   applicationsPerUser: 500,
   versionsPerResume: 20,
+  taskTitle: 200,
+  tasksPerUser: 500,
+  bullet: 300,
+  bulletsPerUser: 300,
 } as const;

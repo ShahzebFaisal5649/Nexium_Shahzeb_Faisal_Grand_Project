@@ -88,9 +88,9 @@ export default function Resumes() {
 
       {!!data.resumes.length && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label="Kind" className="flex rounded border border-rule bg-card p-1">
+          <div role="group" aria-label="Kind" className="seg">
             {(["base", "tailored"] as const).map((k) => (
-              <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`btn btn-sm ${tab === k ? "bg-ink text-paper" : ""}`}>
+              <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>
                 {k === "base" ? "Base resumes" : "Tailored versions"} ({count(k)})
               </button>
             ))}
@@ -111,8 +111,8 @@ export default function Resumes() {
       <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((r, i) => (
           <li key={r.id} className="card lift rise flex flex-col p-0" style={{ animationDelay: `${i * 50}ms` }}>
-            <Link href={`/resumes/${r.id}`} className="block overflow-hidden rounded-t-md border-b border-rule bg-paper px-6 pt-5" aria-label={`Open ${r.title}`}>
-              <span className="block h-40 overflow-hidden whitespace-pre-line rounded-t border border-b-0 border-rule bg-white px-4 py-3 text-[9px] leading-[1.45] text-[#3b463f]">
+            <Link href={`/resumes/${r.id}`} className="group block overflow-hidden rounded-t-xl border-b border-rule bg-sunk px-6 pt-5" aria-label={`Open ${r.title}`}>
+              <span className="block h-40 overflow-hidden whitespace-pre-line border border-b-0 border-rule bg-white px-4 py-3 text-[9px] leading-[1.45] text-[#3a3f4a] shadow-lift transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:-rotate-1">
                 {r.content}
               </span>
             </Link>

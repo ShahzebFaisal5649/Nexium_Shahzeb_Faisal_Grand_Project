@@ -7,6 +7,7 @@ import type { Route, Context } from "./router";
 const SESSION_DAYS = 30;
 
 export const USER_COLUMNS = `id, name, email, headline, recovery_hash is not null as "hasRecoveryCode",
+  weekly_goal as "weeklyGoal",
   notices_seen_at as "noticesSeenAt", created_at as "createdAt"`;
 
 const email = z.string().trim().toLowerCase().max(160).pipe(z.email("Enter a valid email address."));
@@ -23,6 +24,7 @@ async function startSession(ctx: Context, userId: string) {
     [hashToken(token), userId, SESSION_DAYS],
   );
   await ctx.db.query("delete from resume_tailor.sessions where expires_at < now()");
+  await ctx.db.query("delete from resume_tailor.rate_limits where reset_at < now() - interval '1 day'");
   ctx.setSession(token, SESSION_DAYS * 86_400);
 }
 
@@ -114,12 +116,15 @@ export const authRoutes: Route[] = [
     method: "PATCH",
     path: "me",
     async handler(ctx) {
-      const input = parse(z.object({ name, headline: z.string().trim().max(LIMITS.title) }), ctx.body);
-      await ctx.db.query("update resume_tailor.users set name = $2, headline = $3 where id = $1", [
-        ctx.userId,
-        input.name,
-        input.headline,
-      ]);
+      const input = parse(
+        z.object({ name, headline: z.string().trim().max(LIMITS.title), weeklyGoal: z.number().int().min(1).max(50) }).partial(),
+        ctx.body,
+      );
+      await ctx.db.query(
+        `update resume_tailor.users set name = coalesce($2, name), headline = coalesce($3, headline),
+         weekly_goal = coalesce($4, weekly_goal) where id = $1`,
+        [ctx.userId, input.name ?? null, input.headline ?? null, input.weeklyGoal ?? null],
+      );
       return { user: await getUser(ctx, ctx.userId) };
     },
   },
