@@ -210,7 +210,15 @@ function Shell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="pb-28 lg:pb-12">
-        <div key={path} className="rise mx-auto max-w-6xl p-4 sm:p-8">{children}</div>
+        <div key={path} className="rise mx-auto max-w-6xl p-4 sm:p-8">
+          {path === "/dashboard" && !user.hasRecoveryCode && (
+            <p className="mb-4 rounded border border-chalk-500 bg-chalk-100 p-3 text-sm">
+              You have no recovery code, so a forgotten password could not be reset.{" "}
+              <Link href="/settings" className="link">Create one in Settings</Link>.
+            </p>
+          )}
+          {children}
+        </div>
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-rule bg-card lg:hidden">

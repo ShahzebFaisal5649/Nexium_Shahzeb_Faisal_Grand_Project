@@ -69,7 +69,7 @@ npm run type-check
 npm test
 ```
 
-58 tests. The API tests run the real handlers against Postgres (PGlite) in memory, including access between two accounts and the upgrade from the earlier database version. CI runs the same steps and `npm audit`.
+59 tests. The API tests run the real handlers against Postgres (PGlite) in memory, including access between two accounts and the upgrade from the earlier database version. CI runs the same steps and `npm audit`.
 
 ## Deployment
 
@@ -82,7 +82,7 @@ Import the repository on Vercel and set `DATABASE_URL`. `GEMINI_API_KEY` is opti
 - Sign-up, sign-in, recovery, tailoring and uploads are rate limited in the database, so limits hold across server instances.
 - A content security policy, `X-Frame-Options`, `nosniff` and a strict referrer policy are set on every response.
 - Opening a shared link increases a counter; nothing about the reader is stored.
-- No email is sent. A forgotten password can only be reset with a recovery code created in Settings.
+- No email is sent. A forgotten password can only be reset with a recovery code. One is shown at sign-up and after each reset, and a new one can be made in Settings; an account without its code cannot be recovered.
 
 ## Limits
 

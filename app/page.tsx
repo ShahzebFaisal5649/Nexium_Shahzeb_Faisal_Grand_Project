@@ -29,7 +29,7 @@ const QUESTIONS = [
   ["Will a higher score get me the job?", "No score can promise that. It measures how many of the advert's skills and repeated words your resume shows, plus basic layout checks. Real screening software differs from company to company."],
   ["Does tailoring add skills I do not have?", "No. The built-in engine only reorders your own lines and adds one summary sentence naming skills already on the page. If this server uses Google Gemini, a draft that mentions a new skill or number is thrown away."],
   ["Where is my data kept?", "In your account on the server. The score checker on this page is the exception: it runs in your browser and saves nothing."],
-  ["Do you email me?", "No. Reminders show inside the app. To reset a forgotten password you use a recovery code that you create in Settings."],
+  ["Do you email me?", "No. Reminders show inside the app. To reset a forgotten password you use the recovery code shown when you sign up. You can make a new one in Settings."],
 ] as const;
 
 export default function Home() {

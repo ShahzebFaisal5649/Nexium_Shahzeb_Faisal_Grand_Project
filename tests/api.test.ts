@@ -111,6 +111,17 @@ describe("accounts", () => {
     expect((await call("GET", "workspace")).status).toBe(401);
     expect((await other("POST", "auth/recover", input)).status).toBe(401);
   });
+  it("gives a recovery code at sign-up, and a new one after it is used", async () => {
+    const first = client();
+    const made = await first<{ recoveryCode: string }>("POST", "auth/register", { name: "New Person", email: "fresh@example.com", password: "correct horse" });
+    const other = client();
+    const used = await other<{ recoveryCode: string }>("POST", "auth/recover", { email: "fresh@example.com", code: made.data.recoveryCode, password: "brand new pass" });
+    expect(used.status).toBe(200);
+    expect(used.data.recoveryCode).not.toBe(made.data.recoveryCode);
+    const again = { email: "fresh@example.com", password: "another new pass" };
+    expect((await client()("POST", "auth/recover", { ...again, code: made.data.recoveryCode })).status).toBe(401);
+    expect((await client()("POST", "auth/recover", { ...again, code: used.data.recoveryCode })).status).toBe(200);
+  });
   it("deletes an account and all its rows", async () => {
     const call = await account("bye@example.com");
     await call("POST", "resumes", newResume);

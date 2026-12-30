@@ -31,6 +31,15 @@ async function startSession(ctx: Context, userId: string) {
 const getUser = async (ctx: Context, id: string) =>
   (await ctx.db.query<User>(`select ${USER_COLUMNS} from resume_tailor.users where id = $1`, [id]))[0]!;
 
+/** A new code replaces the old one. Only its hash is stored. */
+async function newRecoveryCode(ctx: Context, userId: string) {
+  const code = [...Buffer.from(newToken(12), "base64url")]
+    .map((byte) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[byte % 32])
+    .join("");
+  await ctx.db.query("update resume_tailor.users set recovery_hash = $2 where id = $1", [userId, hashToken(code)]);
+  return code.match(/.{1,4}/g)!.join(" ");
+}
+
 // A real hash to compare against when the email is unknown, so both failures take as long.
 let decoy: Promise<string> | undefined;
 
@@ -50,7 +59,9 @@ export const authRoutes: Route[] = [
       );
       if (!made.length) fail(409, "An account with that email already exists. Sign in instead.");
       await startSession(ctx, id);
-      return { user: await getUser(ctx, id) };
+      // Given at sign-up, so nobody has to remember to make one before they need it.
+      const recoveryCode = await newRecoveryCode(ctx, id);
+      return { user: await getUser(ctx, id), recoveryCode };
     },
   },
   {
@@ -79,19 +90,18 @@ export const authRoutes: Route[] = [
     async handler(ctx) {
       const input = parse(z.object({ email, code: z.string().trim().min(1).max(64), password }), ctx.body);
       await rateLimit(ctx.db, `recover:${ctx.ip}`, 10, 3600);
+      // One statement, so a code cannot be used twice. It is replaced by a new one.
       const [found] = await ctx.db.query<{ id: string }>(
-        "select id from resume_tailor.users where email = $1 and recovery_hash = $2",
-        [input.email, hashToken(input.code.replace(/\s/g, "").toUpperCase())],
+        `update resume_tailor.users set password_hash = $3, recovery_hash = null
+         where email = $1 and recovery_hash = $2 returning id`,
+        [input.email, hashToken(input.code.replace(/\s/g, "").toUpperCase()), await hashPassword(input.password)],
       );
       if (!found) fail(401, "That email and recovery code do not match.");
-      // A code works once. Every other session ends with the old password.
-      await ctx.db.query("update resume_tailor.users set password_hash = $2, recovery_hash = null where id = $1", [
-        found!.id,
-        await hashPassword(input.password),
-      ]);
+      // Every other session ends with the old password.
       await ctx.db.query("delete from resume_tailor.sessions where user_id = $1", [found!.id]);
       await startSession(ctx, found!.id);
-      return { user: await getUser(ctx, found!.id) };
+      const recoveryCode = await newRecoveryCode(ctx, found!.id);
+      return { user: await getUser(ctx, found!.id), recoveryCode };
     },
   },
   {
@@ -155,11 +165,7 @@ export const authRoutes: Route[] = [
     path: "me/recovery-code",
     async handler(ctx) {
       await rateLimit(ctx.db, `recovery-code:${ctx.userId}`, 10, 3600);
-      const code = [...Buffer.from(newToken(12), "base64url")]
-        .map((byte) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[byte % 32])
-        .join("");
-      await ctx.db.query("update resume_tailor.users set recovery_hash = $2 where id = $1", [ctx.userId, hashToken(code)]);
-      return { code: code.match(/.{1,4}/g)!.join(" ") };
+      return { code: await newRecoveryCode(ctx, ctx.userId) };
     },
   },
   {

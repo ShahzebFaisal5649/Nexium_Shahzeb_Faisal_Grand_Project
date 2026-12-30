@@ -25,6 +25,9 @@ export default function SignIn() {
   const [mode, setMode] = useState<Mode>("signin");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Set after sign-up or a reset: the new recovery code is shown once before going on.
+  const [code, setCode] = useState("");
+  const [copied, setCopied] = useState(false);
   // The 3D desk is only loaded where there is room to show it.
   const [wide, setWide] = useState(false);
   useEffect(() => setWide(window.matchMedia("(min-width: 1024px)").matches), []);
@@ -40,8 +43,9 @@ export default function SignIn() {
     setBusy(true);
     setError("");
     try {
-      await api(mode === "signin" ? "auth/login" : mode === "signup" ? "auth/register" : "auth/recover", "POST", form);
-      router.replace(destination());
+      const result = await api<{ recoveryCode?: string }>(mode === "signin" ? "auth/login" : mode === "signup" ? "auth/register" : "auth/recover", "POST", form);
+      if (result.recoveryCode) setCode(result.recoveryCode);
+      else router.replace(destination());
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -65,6 +69,15 @@ export default function SignIn() {
       </aside>
 
       <div className="flex items-start justify-center p-6 lg:items-center">
+        {code ? (
+          <div className="pop w-full max-w-sm space-y-4">
+            <h1 className="text-4xl">Save your recovery code</h1>
+            <p className="text-sm text-muted">This app sends no email. If you forget your password, this code is the only way back in. It is shown only once.</p>
+            <p className="rounded border border-chalk-500 bg-chalk-100 p-3 text-center font-mono text-lg font-bold tracking-wider">{code}</p>
+            <button type="button" className="btn-ghost w-full" onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true))}>{copied ? "Copied" : "Copy the code"}</button>
+            <button type="button" className="btn-primary w-full" onClick={() => router.replace(destination())}>I have saved it, continue</button>
+          </div>
+        ) : (
         <form onSubmit={submit} className="pop w-full max-w-sm space-y-4" key={mode}>
           <h1 className="text-4xl">{TEXT[mode].title}</h1>
           {mode === "signup" && (
@@ -81,7 +94,7 @@ export default function SignIn() {
             <label className="block">
               <span className="label">Recovery code</span>
               <input className="field uppercase" name="code" required autoComplete="off" />
-              <span className="mt-1 block text-xs text-muted">The code you created in Settings. No email is sent.</span>
+              <span className="mt-1 block text-xs text-muted">The code shown when you signed up, or the latest one made in Settings. No email is sent.</span>
             </label>
           )}
           <label className="block">
@@ -100,6 +113,7 @@ export default function SignIn() {
             {mode === "signin" && <button type="button" className="link" onClick={() => switchTo("recover")}>Forgot password</button>}
           </div>
         </form>
+        )}
       </div>
     </main>
   );
